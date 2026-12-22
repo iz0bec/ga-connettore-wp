@@ -1,10 +1,10 @@
 === Gestione Associazione ===
 Contributors: iz0bec
-Tags: associazione, iscrizione, eventi, terzo settore, ANCR
+Tags: associazione, iscrizione, eventi, terzo settore, calendario
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.0
+Stable tag: 1.0.0
 License: CC0-1.0
 License URI: https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -20,14 +20,17 @@ Sul sito (shortcode e blocchi):
 * `[ga_contatti]` - il messaggio arriva fra la posta da protocollare;
 * `[ga_eventi]` - eventi pubblici con il modulo di adesione e i posti liberi;
 * `[ga_organigramma sezione="codice"]` - cariche in corso (solo ruolo e nome);
-* `[ga_verifica_tessera]` - verifica di una tessera dal codice della tessera digitale.
+* `[ga_verifica_tessera]` - verifica di una tessera dal codice della tessera digitale;
+* `[ga_cimeli categoria="…"]`, `[ga_cimelio id="…"]` e `[ga_foto_cimelio id="…"]` - catalogo dei cimeli pubblicati (modulo Cimeli del gestionale).
 
 Gli eventi segnati «pubblica sui siti collegati» diventano eventi del calendario del sito, senza plugin di calendario esterni: archivio con le viste elenco, mese e giorno, pagina dell'evento con data, luogo e mappa, posti e modulo di adesione dal gestionale, iCal e Google Calendar, dati strutturati schema.org. In alternativa possono diventare articoli del blog.
 
 * `[ga_calendario vista="lista|mese|giorno"]` - il calendario degli eventi;
 * `[ga_prossimi_eventi quanti="5"]` - i prossimi eventi.
 
-Richiede le estensioni PHP sodium e openssl (presenti nelle installazioni comuni).
+Richiede le estensioni PHP sodium e openssl (presenti nelle installazioni comuni) e un gestionale Gestione Associazione 1.0.90 o successivo (1.20.0 per il catalogo dei cimeli).
+
+Codice sorgente: https://github.com/iz0bec/ga-connettore-wp (copia su https://mygitlab.iz0bec.info/sbart64/ga-connettore-wp). Gestionale: https://github.com/iz0bec/gestione_associazione
 
 == Installation ==
 
@@ -36,7 +39,15 @@ Richiede le estensioni PHP sodium e openssl (presenti nelle installazioni comuni
 3. In WordPress, *Impostazioni → Gestione Associazione*, inserite indirizzo del gestionale e codice d'invito.
 4. Confrontate l'impronta mostrata dalle due parti e attivate il collegamento nel gestionale.
 
+== Upgrade Notice ==
+
+= 1.0.0 =
+Stesso funzionamento della 0.3.0, ora con versioni proprie: si aggiorna sopra senza rifare l'abbinamento.
+
 == Changelog ==
+
+= 1.0.0 =
+* Progetto a sé stante (repository ga-connettore-wp, versioni proprie): nessuna modifica di funzionamento rispetto alla 0.3.0; aggiornando dalla 0.x impostazioni, chiavi e abbinamento restano.
 
 = 0.3.0 =
 * Foto di un cimelio: [ga_foto_cimelio id="c-…" didascalia="si|no|testo" allinea="sinistra|centro|destra" collegamento="foto|nessuno|indirizzo"] e blocco «Foto di un cimelio» per mettere in una pagina proprio quella foto; nelle impostazioni l'elenco delle foto disponibili con lo shortcode da copiare.

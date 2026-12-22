@@ -1,0 +1,65 @@
+<!--
+******************************************************
+* Progetto:    Gestione Associazione - connettore WordPress
+* Autore:      Bartolomeo Santoro aka IZ0BEC
+* Email:       info@iz0bec.info
+* Descrizione: Registro delle modifiche del connettore WordPress
+* Licenza:     CC0 1.0 Universal (pubblico dominio)
+* SPDX-License-Identifier: CC0-1.0
+******************************************************
+-->
+
+# Changelog
+
+Tutte le modifiche rilevanti del connettore. Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/);
+versioni: [Semantic Versioning](https://semver.org/lang/it/). Fino alla 0.3.0 il plugin era distribuito
+con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tra parentesi).
+
+## [Non rilasciato]
+
+## [1.0.0] - 2026-12-22
+
+### Modificato
+
+- Progetto a sé stante: repository `ga-connettore-wp` (GitHub e GitLab), versioni, registro delle
+  modifiche e release proprie, licenza nel repository. Nessuna modifica di funzionamento rispetto alla
+  0.3.0: aggiornando dalla 0.x impostazioni, chiavi e abbinamento restano.
+
+## [0.3.0] - 2026-12-15 (gestionale 1.20.0)
+
+### Aggiunto
+
+- Catalogo dei cimeli (ambito `cimeli:lettura`): `[ga_cimeli categoria="…"]` (elenco e scheda) e
+  `[ga_cimelio id="…"]`, anche come blocchi; le foto pubblicate si copiano in
+  `wp-content/uploads/gestione-associazione/cimeli` e si tolgono quando non sono più pubblicate.
+- `[ga_foto_cimelio id="c-…"]` e blocco «Foto di un cimelio» per una foto precisa, con didascalia,
+  allineamento e collegamento; elenco delle foto con lo shortcode nelle impostazioni.
+
+## [0.2.0] - 2026-11-25 (gestionale 1.0.98)
+
+### Aggiunto
+
+- Calendario degli eventi proprio: tipo di contenuto «Evento», viste elenco, mese e giorno, pagina
+  dell'evento con luogo, mappa, posti e adesione, iCal, Google Calendar, schema.org/Event, blocchi
+  «Calendario degli eventi» e «Prossimi eventi»; modalità calendario, articoli o nessuno.
+
+## [0.1.2] - 2026-11-24 (gestionale 1.0.92)
+
+### Corretto
+
+- Aggiornando il titolo degli articoli degli eventi non si toglie più l'HTML del redattore.
+
+## [0.1.1] - 2026-11-24 (gestionale 1.0.91)
+
+### Corretto
+
+- Coda degli invii senza perdite (una voce per invio), attesa crescente, voci non consegnate mai
+  scartate; adesioni senza doppioni; articoli cestinati non ricreati; gettone anti-spam rinnovato al
+  caricamento della pagina.
+
+## [0.1.0] - 2026-11-24 (gestionale 1.0.90)
+
+### Aggiunto
+
+- Prima versione: abbinamento, domanda di iscrizione, contatti, eventi e adesioni, articoli degli
+  eventi, organigramma, verifica della tessera, coda cifrata.

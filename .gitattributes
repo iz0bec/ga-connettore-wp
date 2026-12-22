@@ -1,0 +1,9 @@
+# Progetto: Gestione Associazione - connettore WordPress · CC0-1.0
+# file esclusi dallo zip del plugin (git archive)
+/tests          export-ignore
+/scripts        export-ignore
+/README.md      export-ignore
+/CHANGELOG.md   export-ignore
+/CLAUDE.md      export-ignore
+/.gitattributes export-ignore
+/.gitignore     export-ignore
