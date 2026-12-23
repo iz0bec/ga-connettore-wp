@@ -46,6 +46,7 @@ controlla( 'pulsante predefinito', GA_Personalizza::testo( 'contatti', 'pulsante
 controlla( 'campo facoltativo di base', GA_Personalizza::stato_campo( 'domanda', 'email' ) === 'facoltativo' );
 controlla( 'informativa obbligatoria di base', GA_Personalizza::stato_campo( 'contatti', 'privacy' ) === 'obbligatorio' );
 controlla( 'informativa: pagina privacy di WordPress', GA_Personalizza::informativa() === 'https://sito.example/privacy-policy/' );
+controlla( 'invii al giorno: 5 di base', 5 === GA_Personalizza::invii_al_giorno() );
 controlla( 'CSS senza colore', ! str_contains( GA_Personalizza::css(), 'background' ) );
 
 GA_Personalizza::salva( array(
@@ -58,6 +59,7 @@ GA_Personalizza::salva( array(
 	'organi_nascosti' => array( 'Collegio <b>dei</b> revisori', '' ),
 	'organi_formato'  => 'griglia',
 	'informativa'     => 'javascript:alert(1)',
+	'invii_al_giorno' => '500',
 ) );
 $o = GA_Personalizza::opzioni();
 controlla( 'niente script nei testi', ! str_contains( $o['testi']['contatti']['intro'], 'script' ) && str_contains( $o['testi']['contatti']['intro'], '<b>a</b>' ) );
@@ -72,6 +74,7 @@ controlla( 'indirizzi validi e unici', $o['avvisi']['destinatari'] === 'a@exampl
 controlla( 'solo moduli veri', $o['avvisi']['moduli'] === array( 'domanda' ) );
 controlla( 'organi ripuliti', $o['organigramma']['nascosti'] === array( 'Collegio dei revisori' ) );
 controlla( 'formato sconosciuto → elenco', 'elenco' === $o['organigramma']['formato'] );
+controlla( 'invii al giorno al massimo 100', 100 === GA_Personalizza::invii_al_giorno() );
 controlla( 'informativa non valida scartata', GA_Personalizza::informativa() === 'https://sito.example/privacy-policy/' );
 controlla( 'informativa non salvata nel form → resta obbligatoria', GA_Personalizza::stato_campo( 'adesione', 'privacy' ) === 'obbligatorio' );
 controlla( 'testo scelto usato', GA_Personalizza::testo( 'contatti', 'pulsante' ) === 'Manda' );
@@ -91,6 +94,17 @@ $GLOBALS["filtri"] = array();
 GA_Personalizza::salva( array( 'campi' => array( 'contatti' => array( 'privacy' => 'facoltativo' ), 'adesione' => array( 'privacy' => 'nascosto' ) ), 'informativa' => 'https://altro.example/privacy' ) );
 controlla( 'informativa facoltativa → obbligatoria', GA_Personalizza::stato_campo( 'contatti', 'privacy' ) === 'obbligatorio' );
 controlla( 'informativa nascosta', GA_Personalizza::stato_campo( 'adesione', 'privacy' ) === 'nascosto' );
+controlla( 'invii al giorno non inviati → 5', 5 === GA_Personalizza::invii_al_giorno() );
+GA_Personalizza::salva( array( 'invii_al_giorno' => '1' ) );
+controlla( 'un invio al giorno', 1 === GA_Personalizza::invii_al_giorno() );
+controlla( 'IP automatico: almeno 5', 5 === GA_Personalizza::invii_ip_al_giorno() );
+GA_Personalizza::salva( array( 'invii_al_giorno' => '3', 'invii_ip_al_giorno' => '2' ) );
+controlla( 'IP mai meno che per email', 3 === GA_Personalizza::invii_ip_al_giorno() );
+GA_Personalizza::salva( array( 'invii_al_giorno' => '1', 'invii_ip_al_giorno' => '20' ) );
+controlla( 'IP scelto', 20 === GA_Personalizza::invii_ip_al_giorno() );
+GA_Personalizza::salva( array( 'invii_al_giorno' => '0', 'invii_ip_al_giorno' => '20' ) );
+controlla( 'nessun limite vale anche per IP', 0 === GA_Personalizza::invii_ip_al_giorno() );
+GA_Personalizza::salva( array( 'campi' => array( 'adesione' => array( 'privacy' => 'nascosto' ) ), 'informativa' => 'https://altro.example/privacy' ) );
 controlla( 'informativa scelta', GA_Personalizza::informativa() === 'https://altro.example/privacy' );
 
 // colore valido nel CSS

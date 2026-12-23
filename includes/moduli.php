@@ -23,7 +23,6 @@ final class GA_Moduli {
 	const SECONDI_MINIMI = 4;
 	const ORE_MASSIME    = 3;
 	const MODULI         = array( 'domanda', 'contatti', 'adesione' );
-	const INVII_ORA      = 5;  // invii riusciti per modulo e per indirizzo IP in un'ora (filtro ga_limite_invii)
 
 	/** Esito dell'invio in corso (stessa richiesta: i campi restano compilati se c'è un errore). */
 	private static $esito = array();
@@ -226,22 +225,44 @@ final class GA_Moduli {
 
 	// --- limite di invii per indirizzo -----------------------------------------------------------
 
-	private static function chiave_limite( string $modulo ): string {
-		$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
-		return 'ga_invii_' . md5( $modulo . '|' . $ip );
+	/**
+	 * Contatori degli invii riusciti nelle ultime 24 ore, per email (chi cambia rete non aggira il
+	 * limite) e per indirizzo IP (limite più largo, per chi non scrive l'email o la cambia ogni volta).
+	 * Solo impronte: né IP né email restano leggibili sul sito.
+	 */
+	private static function chiavi_limite( string $modulo ): array {
+		if ( 'adesione' === $modulo ) {  // il limite vale per ciascun evento: ci si può iscrivere a più eventi
+			$modulo .= '|' . sanitize_text_field( wp_unslash( $_POST['ga_evento'] ?? '' ) );
+		}
+		// [chiave => moltiplicatore del limite]: l'IP è condiviso da famiglie, uffici e operatori mobili,
+		// quindi per l'IP vale un limite più largo (Personalizza; di base 5 volte, almeno 5) che ferma solo le raffiche
+		$chiavi = array( 'ga_invii_' . md5( $modulo . '|ip|' . sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ) ) => 'ip' );
+		$email  = strtolower( sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ) );
+		if ( '' !== $email ) {
+			$chiavi[ 'ga_invii_' . md5( $modulo . '|email|' . wp_hash( $email ) ) ] = 'email';
+		}
+		return $chiavi;
 	}
 
 	private static function controlla_limite( string $modulo ): ?string {
-		$limite = (int) apply_filters( 'ga_limite_invii', self::INVII_ORA, $modulo );
-		if ( $limite > 0 && (int) get_transient( self::chiave_limite( $modulo ) ) >= $limite ) {
-			return __( 'Troppi invii da questo indirizzo: riprovare fra un\'ora o scriverci per email.', 'gestione-associazione' );
+		$limite = (int) apply_filters( 'ga_limite_invii', GA_Personalizza::invii_al_giorno(), $modulo );
+		if ( $limite <= 0 ) {
+			return null;
+		}
+		foreach ( self::chiavi_limite( $modulo ) as $chiave => $tipo ) {
+			if ( (int) get_transient( $chiave ) >= ( 'ip' === $tipo ? max( $limite, GA_Personalizza::invii_ip_al_giorno() ) : $limite ) ) {
+				return 1 === $limite
+					? __( 'Avete già inviato un messaggio con questo modulo nelle ultime 24 ore: vi risponderemo al più presto. Per altro scriveteci per email.', 'gestione-associazione' )
+					: sprintf( __( 'Avete raggiunto il limite di %d invii al giorno con questo modulo: riprovate domani o scriveteci per email.', 'gestione-associazione' ), $limite );
+			}
 		}
 		return null;
 	}
 
 	private static function conta_invio( string $modulo ): void {
-		$chiave = self::chiave_limite( $modulo );
-		set_transient( $chiave, (int) get_transient( $chiave ) + 1, HOUR_IN_SECONDS );
+		foreach ( array_keys( self::chiavi_limite( $modulo ) ) as $chiave ) {
+			set_transient( $chiave, (int) get_transient( $chiave ) + 1, DAY_IN_SECONDS );
+		}
 	}
 
 	/** Toglie i gettoni monouso scaduti (una riga per invio in wp_options). */

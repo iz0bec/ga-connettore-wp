@@ -62,6 +62,21 @@ final class GA_Personalizza {
 		return self::STATI;
 	}
 
+	/** Invii riusciti accettati in 24 ore, per modulo, da uno stesso indirizzo IP o email (0 = nessun limite). */
+	public static function invii_al_giorno(): int {
+		return max( 0, min( 100, (int) self::opzioni()['protezione']['invii_al_giorno'] ) );
+	}
+
+	/** Invii in 24 ore da uno stesso IP: scelto, oppure (0) automatico = 5 volte quelli per email, almeno 5. */
+	public static function invii_ip_al_giorno(): int {
+		$scelto = max( 0, min( 500, (int) self::opzioni()['protezione']['invii_ip_al_giorno'] ) );
+		$email  = self::invii_al_giorno();
+		if ( 0 === $email ) {
+			return 0;  // nessun limite
+		}
+		return $scelto > 0 ? max( $scelto, $email ) : max( 5, 5 * $email );
+	}
+
 	/** Indirizzo dell'informativa: quello scelto in Personalizza o la pagina privacy di WordPress. */
 	public static function informativa(): string {
 		$scelto = (string) ( self::opzioni()['privacy']['informativa'] ?? '' );
@@ -117,6 +132,7 @@ final class GA_Personalizza {
 			'avvisi'       => wp_parse_args( is_array( $o['avvisi'] ?? null ) ? $o['avvisi'] : array(), array( 'destinatari' => '', 'moduli' => array(), 'ricevuta' => false, 'testo_ricevuta' => '' ) ),
 			'organigramma' => wp_parse_args( is_array( $o['organigramma'] ?? null ) ? $o['organigramma'] : array(), array( 'nascosti' => array(), 'formato' => 'elenco' ) ),
 			'privacy'      => wp_parse_args( is_array( $o['privacy'] ?? null ) ? $o['privacy'] : array(), array( 'informativa' => '' ) ),
+			'protezione'   => wp_parse_args( is_array( $o['protezione'] ?? null ) ? $o['protezione'] : array(), array( 'invii_al_giorno' => 5, 'invii_ip_al_giorno' => 0 ) ),
 		);
 	}
 
@@ -240,6 +256,10 @@ final class GA_Personalizza {
 				'moduli'         => $moduli,
 				'ricevuta'       => ! empty( $post['ricevuta'] ),
 				'testo_ricevuta' => mb_substr( sanitize_textarea_field( wp_unslash( $post['testo_ricevuta'] ?? '' ) ), 0, 2000 ),
+			),
+			'protezione'   => array(
+				'invii_al_giorno'    => max( 0, min( 100, (int) ( $post['invii_al_giorno'] ?? 5 ) ) ),
+				'invii_ip_al_giorno' => max( 0, min( 500, (int) ( $post['invii_ip_al_giorno'] ?? 0 ) ) ),
 			),
 			'privacy'      => array(
 				'informativa' => esc_url_raw( trim( (string) wp_unslash( $post['informativa'] ?? '' ) ), array( 'http', 'https' ) ),

@@ -17,6 +17,18 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.1.3] - 2026-12-23
+
+### Modificato
+
+- Limite di invii dei moduli **regolabile** in *Personalizza → Protezione dallo spam* (opzione
+  `ga_personalizza['protezione']`): invii in 24 ore per ogni email (`invii_al_giorno`, 5 di base, 1 = un
+  messaggio al giorno, 0 = nessun limite) e dallo stesso indirizzo IP (`invii_ip_al_giorno`, 0 = automatico:
+  5 volte tanto, almeno 5; mai meno di quello per email). Prima: 5 all'ora solo per IP. Il conto per email
+  ferma chi cambia rete; quello per IP, più largo, le raffiche senza bloccare famiglie e operatori mobili
+  che condividono l'indirizzo. Per le adesioni il conto è per evento. Contatori come impronte (transient).
+  Il filtro `ga_limite_invii` riceve ora il limite giornaliero per email.
+
 ## [1.1.2] - 2026-12-23
 
 ### Aggiunto
