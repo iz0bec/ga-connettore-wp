@@ -36,7 +36,7 @@ che collega un sito al gestionale [Gestione Associazione](https://github.com/iz0
 
 ## Prove
 
-`php tests/esegui.php`, `php tests/cimeli.php` e, dal gestionale, la prova incrociata
+`php tests/esegui.php`, `php tests/cimeli.php`, `php tests/personalizza.php` e, dal gestionale, la prova incrociata
 `uv run pytest apps/api/tests/test_connettore_wordpress.py` (trova questo repository in `../ga-connettore-wp`
 o in `GA_CONNETTORE_WP`). Le prove su WordPress vero si fanno sul WordPress di prova in Docker collegato
 alla demo del gestionale.
@@ -48,5 +48,8 @@ alla demo del gestionale.
 2. `scripts/crea-zip.sh vX.Y.Z` → `dist/gestione-associazione-X.Y.Z.zip`.
 3. Push su GitLab (`origin`, https://mygitlab.iz0bec.info/sbart64/ga-connettore-wp) e GitHub (`github`,
    https://github.com/iz0bec/ga-connettore-wp) con il tag; release su entrambi con lo zip allegato.
-4. Siti installati: www.ancravigliano.it (CT 436) e ancrfedpzmt.iz0bec.info (CT 129): si aggiornano
-   solo con il via dell'utente.
+4. Siti installati: www.ancravigliano.it (**CT 133**, `/var/www/html/wordpress`; il CT 436 è una copia
+   spenta, utile solo per prove) e ancrfedpzmt.iz0bec.info (CT 129, `/var/www/wordpress`): si aggiornano
+   solo con il via dell'utente. Prima di toccare un sito verificare chi lo serve
+   (`/wp-content/plugins/gestione-associazione/readme.txt` → Stable tag).
+5. Ogni novità visibile all'utente va spiegata anche nella scheda Guida (`includes/guida.php`).

@@ -3,7 +3,7 @@
  * Plugin Name:       Gestione Associazione
  * Plugin URI:        https://github.com/iz0bec/ga-connettore-wp
  * Description:       Collega il sito al gestionale Gestione Associazione (API v1, firmate e cifrate): domanda di iscrizione, modulo contatti, eventi con adesione e articoli, organigramma, verifica della tessera, catalogo dei cimeli. Nessun dato personale dei soci sul sito.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Bartolomeo Santoro aka IZ0BEC
@@ -24,18 +24,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GA_VERSIONE', '1.0.0' );
+define( 'GA_VERSIONE', '1.1.0' );
 define( 'GA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GA_URL', plugin_dir_url( __FILE__ ) );
 
 require_once GA_DIR . 'includes/cripto.php';
 require_once GA_DIR . 'includes/firma.php';
 require_once GA_DIR . 'includes/connettore.php';
+require_once GA_DIR . 'includes/personalizza.php';
 require_once GA_DIR . 'includes/eventi.php';
 require_once GA_DIR . 'includes/moduli.php';
 require_once GA_DIR . 'includes/calendario.php';
 require_once GA_DIR . 'includes/cimeli.php';
 require_once GA_DIR . 'includes/amministrazione.php';
+require_once GA_DIR . 'includes/guida.php';
 
 // lavori periodici: ogni 15 minuti coda degli invii, eventi, organigramma, articoli
 add_filter( 'cron_schedules', function ( $orari ) {
@@ -64,6 +66,20 @@ GA_Calendario::avvia();
 GA_Cimeli::avvia();
 GA_Amministrazione::avvia();
 
+// HTML di ogni shortcode ga_* filtrabile dal tema o da un plugin (ga_html, ga_html_<nome>)
+add_filter( 'do_shortcode_tag', function ( $html, $tag, $attributi ) {
+	return 0 === strpos( $tag, 'ga_' ) ? GA_Personalizza::html( substr( $tag, 3 ), (string) $html, (array) $attributi ) : $html;
+}, 10, 3 );
+
+// «Impostazioni» e «Guida» accanto al plugin nell'elenco dei plugin
+add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), function ( $link ) {
+	$base = admin_url( 'options-general.php?page=' . GA_Amministrazione::PAGINA );
+	array_unshift( $link,
+		'<a href="' . esc_url( $base ) . '">' . esc_html__( 'Impostazioni', 'gestione-associazione' ) . '</a>',
+		'<a href="' . esc_url( $base . '&scheda=guida' ) . '">' . esc_html__( 'Guida', 'gestione-associazione' ) . '</a>' );
+	return $link;
+} );
+
 // blocchi dell'editor: gli stessi moduli degli shortcode, impaginati dal server
 add_action( 'init', function () {
 	wp_register_script( 'gestione-associazione-blocchi', GA_URL . 'assets/blocchi.js',
@@ -71,8 +87,8 @@ add_action( 'init', function () {
 	$blocchi = array(
 		'domanda'          => array( 'sezione' => 'string', 'statuto' => 'string', 'informativa' => 'string' ),
 		'contatti'         => array(),
-		'eventi'           => array( 'quanti' => 'number' ),
-		'organigramma'     => array( 'sezione' => 'string' ),
+		'eventi'           => array( 'quanti' => 'number', 'adesione' => 'string', 'descrizione' => 'string' ),
+		'organigramma'     => array( 'sezione' => 'string', 'organi' => 'string', 'formato' => 'string' ),
 		'verifica-tessera' => array(),
 		'calendario'       => array( 'vista' => 'string', 'quanti' => 'number' ),
 		'prossimi-eventi'  => array( 'quanti' => 'number' ),
@@ -89,7 +105,8 @@ add_action( 'init', function () {
 				$metodo = 'mostra_' . substr( $shortcode, 3 );
 				$classe = method_exists( 'GA_Cimeli', $metodo ) ? 'GA_Cimeli'
 					: ( method_exists( 'GA_Calendario', $metodo ) ? 'GA_Calendario' : 'GA_Moduli' );
-				return call_user_func( array( $classe, $metodo ), array_filter( $a, fn( $v ) => '' !== $v && null !== $v ) );
+				$a = array_filter( $a, fn( $v ) => '' !== $v && null !== $v );
+				return GA_Personalizza::html( substr( $shortcode, 3 ), (string) call_user_func( array( $classe, $metodo ), $a ), $a );
 			},
 		) );
 	}

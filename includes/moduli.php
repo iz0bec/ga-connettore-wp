@@ -32,6 +32,7 @@ final class GA_Moduli {
 		add_action( 'init', array( __CLASS__, 'ricevi' ) );
 		add_action( 'wp_enqueue_scripts', function () {
 			wp_register_style( 'gestione-associazione', GA_URL . 'assets/stile.css', array(), GA_VERSIONE );
+			wp_add_inline_style( 'gestione-associazione', GA_Personalizza::css() );
 			wp_register_script( 'gestione-associazione-moduli', GA_URL . 'assets/moduli.js', array(), GA_VERSIONE, true );
 		} );
 		add_action( 'rest_api_init', function () {
@@ -86,6 +87,34 @@ final class GA_Moduli {
 		return mb_substr( trim( $valore ), 0, $massimo );
 	}
 
+	/** Campo regolabile: vuoto se nascosto; errore se obbligatorio e mancante (null = tutto bene). */
+	private static function regolabile( string $modulo, string $campo, string $valore ): array {
+		$stato = GA_Personalizza::stato_campo( $modulo, $campo );
+		if ( 'nascosto' === $stato ) {
+			return array( '', null );
+		}
+		if ( 'obbligatorio' === $stato && '' === trim( $valore ) ) {
+			$etichetta = GA_Personalizza::campi_regolabili()[ $modulo ][ $campo ] ?? $campo;
+			return array( '', sprintf( __( 'Il campo «%s» è obbligatorio.', 'gestione-associazione' ), $etichetta ) );
+		}
+		return array( $valore, null );
+	}
+
+	/** Applica gli stati dei campi regolabili ai dati: toglie i nascosti, controlla gli obbligatori. */
+	private static function applica_campi( string $modulo, array $dati ): ?string {
+		foreach ( array_keys( GA_Personalizza::campi_regolabili()[ $modulo ] ?? array() ) as $campo ) {
+			if ( 'consenso_immagini' === $campo ) {
+				continue;
+			}
+			list( $valore, $errore ) = self::regolabile( $modulo, $campo, (string) ( $dati[ $campo ] ?? '' ) );
+			if ( $errore ) {
+				return $errore;
+			}
+			$dati[ $campo ] = $valore;
+		}
+		return null;
+	}
+
 	private static function valore( string $nome ): string {
 		return esc_attr( isset( $_POST[ $nome ] ) ? sanitize_text_field( wp_unslash( $_POST[ $nome ] ) ) : '' );
 	}
@@ -124,11 +153,20 @@ final class GA_Moduli {
 		self::$esito[ $modulo ] = $esito;
 	}
 
-	private static function esito_invio( array $risultato, string $ok ): array {
-		if ( 0 === $risultato[0] ) {
+	private static function esito_invio( array $risultato, string $ok, string $modulo = '', string $email = '' ): array {
+		$in_coda = 0 === $risultato[0];
+		if ( '' !== $modulo ) {
+			try {
+				GA_Personalizza::avvisa( $modulo, $email, $in_coda );
+			} catch ( Throwable $e ) {
+				// un avviso email non riuscito non deve far credere che l'invio sia fallito
+			}
+			do_action( 'ga_invio_riuscito', $modulo, $in_coda );
+		}
+		if ( $in_coda ) {
 			return array( 'ok' => __( 'Ricevuto. Il gestionale ora non può riceverlo: il messaggio è conservato cifrato e verrà consegnato appena possibile.', 'gestione-associazione' ) );
 		}
-		return array( 'ok' => $ok );
+		return array( 'ok' => '' !== $modulo ? GA_Personalizza::testo( $modulo, 'conferma', $ok ) : $ok );
 	}
 
 	private static function invia_domanda(): array {
@@ -151,7 +189,7 @@ final class GA_Moduli {
 			'motivazione'          => self::campo( 'motivazione', 2000 ),
 			'accetta_statuto'      => true,
 			'consenso_trattamento' => true,
-			'consenso_immagini'    => ! empty( $_POST['consenso_immagini'] ),
+			'consenso_immagini'    => 'nascosto' !== GA_Personalizza::stato_campo( 'domanda', 'consenso_immagini' ) && ! empty( $_POST['consenso_immagini'] ),
 			'prestato_il'          => gmdate( 'Y-m-d\TH:i:s\Z' ),
 		);
 		foreach ( array( 'sezione', 'tipologia' ) as $facoltativo ) {
@@ -160,23 +198,42 @@ final class GA_Moduli {
 				$dati[ $facoltativo ] = $valore;
 			}
 		}
+		$errore = self::applica_campi( 'domanda', $dati );
+		if ( $errore ) {
+			return array( 'errore' => $errore );
+		}
+		foreach ( array_keys( GA_Personalizza::campi_regolabili()['domanda'] ) as $campo ) {
+			if ( 'consenso_immagini' !== $campo && 'nascosto' === GA_Personalizza::stato_campo( 'domanda', $campo ) ) {
+				unset( $dati[ $campo ] );
+			}
+		}
 		$dati = array_filter( $dati, fn( $v ) => '' !== $v );
-		return self::esito_invio( GA_Connettore::invia( '/domande', $dati ),
-			__( 'Domanda inviata. La esaminerà il consiglio direttivo; riceverete una risposta all\'indirizzo indicato.', 'gestione-associazione' ) );
+		return self::esito_invio( GA_Connettore::invia( '/domande', $dati ), GA_Personalizza::predefinito( 'domanda', 'conferma' ),
+			'domanda', (string) ( $dati['email'] ?? '' ) );
 	}
 
 	private static function invia_contatto(): array {
-		$dati = array_filter( array(
+		$dati = array(
 			'nome'     => self::campo( 'nome', 200 ),
 			'email'    => sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ),
 			'telefono' => self::campo( 'telefono', 30 ),
 			'oggetto'  => self::campo( 'oggetto', 200 ),
 			'testo'    => self::campo( 'testo', 10000 ),
-		), fn( $v ) => '' !== $v );
-		if ( empty( $dati['nome'] ) || empty( $dati['email'] ) || empty( $dati['testo'] ) ) {
+		);
+		if ( '' === $dati['nome'] || '' === $dati['email'] || '' === $dati['testo'] ) {
 			return array( 'errore' => __( 'Nome, email e messaggio sono obbligatori.', 'gestione-associazione' ) );
 		}
-		return self::esito_invio( GA_Connettore::invia( '/contatti', $dati ), __( 'Messaggio inviato. Grazie!', 'gestione-associazione' ) );
+		$errore = self::applica_campi( 'contatti', $dati );
+		if ( $errore ) {
+			return array( 'errore' => $errore );
+		}
+		foreach ( array( 'telefono', 'oggetto' ) as $campo ) {
+			if ( 'nascosto' === GA_Personalizza::stato_campo( 'contatti', $campo ) ) {
+				unset( $dati[ $campo ] );
+			}
+		}
+		$dati = array_filter( $dati, fn( $v ) => '' !== $v );
+		return self::esito_invio( GA_Connettore::invia( '/contatti', $dati ), GA_Personalizza::predefinito( 'contatti', 'conferma' ), 'contatti', $dati['email'] );
 	}
 
 	private static function invia_adesione(): array {
@@ -195,8 +252,17 @@ final class GA_Moduli {
 		if ( empty( $dati['cognome'] ) ) {
 			return array( 'errore' => __( 'Il cognome è obbligatorio.', 'gestione-associazione' ), 'evento' => $evento );
 		}
+		$errore = self::applica_campi( 'adesione', $dati );
+		if ( $errore ) {
+			return array( 'errore' => $errore, 'evento' => $evento );
+		}
+		foreach ( array_keys( GA_Personalizza::campi_regolabili()['adesione'] ) as $campo ) {
+			if ( 'nascosto' === GA_Personalizza::stato_campo( 'adesione', $campo ) ) {
+				unset( $dati[ $campo ] );
+			}
+		}
 		$risultato = GA_Connettore::invia( '/eventi/' . $evento . '/adesioni', $dati );
-		$esito     = self::esito_invio( $risultato, __( 'Adesione registrata. Grazie!', 'gestione-associazione' ) );
+		$esito     = self::esito_invio( $risultato, GA_Personalizza::predefinito( 'adesione', 'conferma' ), 'adesione', (string) ( $dati['email'] ?? '' ) );
 		if ( 0 !== $risultato[0] ) {
 			try {
 				GA_Eventi::aggiorna_cache();  // posti liberi aggiornati
@@ -232,6 +298,23 @@ final class GA_Moduli {
 			. ( $obbligatorio ? ' required' : '' ) . ' ' . $extra . '></p>';
 	}
 
+	/** Campo regolabile dall'amministratore: nascosto, facoltativo o obbligatorio. */
+	private static function input_regolabile( string $modulo, string $nome, string $etichetta, string $tipo = 'text', string $extra = '' ): string {
+		$stato = GA_Personalizza::stato_campo( $modulo, $nome );
+		return 'nascosto' === $stato ? '' : self::input( $nome, $etichetta, $tipo, 'obbligatorio' === $stato, $extra );
+	}
+
+	/** Introduzione, nota e pulsante del modulo, con i testi scelti dall'amministratore. */
+	private static function intro( string $modulo ): string {
+		return GA_Personalizza::paragrafi( GA_Personalizza::testo( $modulo, 'intro', '' ), 'ga-intro' );
+	}
+
+	private static function fine_modulo( string $modulo ): string {
+		$nota = GA_Personalizza::testo( $modulo, 'nota' );
+		return ( '' !== trim( $nota ) ? '<div class="ga-nota">' . wpautop( wp_kses_post( $nota ) ) . '</div>' : '' )
+			. '<p><button type="submit">' . esc_html( GA_Personalizza::testo( $modulo, 'pulsante' ) ) . '</button></p></form>';
+	}
+
 	private static function inizio_modulo( string $modulo, string $classe ): string {
 		wp_enqueue_style( 'gestione-associazione' );
 		wp_enqueue_script( 'gestione-associazione-moduli' );
@@ -249,7 +332,7 @@ final class GA_Moduli {
 		}
 		$statuto     = $a['statuto'] ? '<a href="' . esc_url( $a['statuto'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'lo statuto', 'gestione-associazione' ) . '</a>' : esc_html__( 'lo statuto', 'gestione-associazione' );
 		$informativa = $a['informativa'] ? '<a href="' . esc_url( $a['informativa'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'l\'informativa', 'gestione-associazione' ) . '</a>' : esc_html__( 'l\'informativa', 'gestione-associazione' );
-		$h  = self::avviso( 'domanda' ) . self::inizio_modulo( 'domanda', 'ga-domanda' );
+		$h  = self::avviso( 'domanda' ) . self::intro( 'domanda' ) . self::inizio_modulo( 'domanda', 'ga-domanda' );
 		$h .= '<input type="hidden" name="ga_sezione" value="' . esc_attr( $a['sezione'] ) . '"><input type="hidden" name="ga_tipologia" value="' . esc_attr( $a['tipologia'] ) . '">';
 		$h .= '<fieldset><legend>' . esc_html__( 'Dati anagrafici', 'gestione-associazione' ) . '</legend>';
 		$h .= self::input( 'cognome', __( 'Cognome', 'gestione-associazione' ), 'text', true, 'maxlength="100" autocomplete="family-name"' );
@@ -262,15 +345,21 @@ final class GA_Moduli {
 		$h .= self::input( 'cap', __( 'CAP', 'gestione-associazione' ), 'text', true, 'maxlength="5" pattern="[0-9]{5}" autocomplete="postal-code"' );
 		$h .= self::input( 'comune', __( 'Comune', 'gestione-associazione' ), 'text', true, 'maxlength="100" autocomplete="address-level2"' );
 		$h .= self::input( 'provincia', __( 'Provincia (sigla)', 'gestione-associazione' ), 'text', true, 'maxlength="2" pattern="[A-Za-z]{2}"' );
-		$h .= self::input( 'email', __( 'Email', 'gestione-associazione' ), 'email', false, 'autocomplete="email"' );
-		$h .= self::input( 'cellulare', __( 'Cellulare', 'gestione-associazione' ), 'tel', false, 'maxlength="30" autocomplete="tel"' );
-		$h .= self::input( 'telefono', __( 'Altro telefono', 'gestione-associazione' ), 'tel', false, 'maxlength="30"' );
-		$h .= '</fieldset><p><label for="ga-motivazione">' . esc_html__( 'Perché chiedete di iscrivervi (facoltativo)', 'gestione-associazione' ) . '</label><textarea id="ga-motivazione" name="motivazione" rows="3" maxlength="2000">' . esc_textarea( self::campo( 'motivazione', 2000 ) ) . '</textarea></p>';
+		$h .= self::input_regolabile( 'domanda', 'email', __( 'Email', 'gestione-associazione' ), 'email', 'autocomplete="email"' );
+		$h .= self::input_regolabile( 'domanda', 'cellulare', __( 'Cellulare', 'gestione-associazione' ), 'tel', 'maxlength="30" autocomplete="tel"' );
+		$h .= self::input_regolabile( 'domanda', 'telefono', __( 'Altro telefono', 'gestione-associazione' ), 'tel', 'maxlength="30"' );
+		$h .= '</fieldset>';
+		$motivazione = GA_Personalizza::stato_campo( 'domanda', 'motivazione' );
+		if ( 'nascosto' !== $motivazione ) {
+			$obbl = 'obbligatorio' === $motivazione;
+			$h   .= '<p><label for="ga-motivazione">' . esc_html( $obbl ? __( 'Perché chiedete di iscrivervi', 'gestione-associazione' ) . ' *' : __( 'Perché chiedete di iscrivervi (facoltativo)', 'gestione-associazione' ) ) . '</label><textarea id="ga-motivazione" name="motivazione" rows="3" maxlength="2000"' . ( $obbl ? ' required' : '' ) . '>' . esc_textarea( self::campo( 'motivazione', 2000 ) ) . '</textarea></p>';
+		}
 		$h .= '<p><label><input type="checkbox" name="accetta_statuto" value="1" required> ' . sprintf( esc_html__( 'Dichiaro di accettare %s *', 'gestione-associazione' ), $statuto ) . '</label></p>';
 		$h .= '<p><label><input type="checkbox" name="consenso_trattamento" value="1" required> ' . sprintf( esc_html__( 'Ho letto %s e acconsento al trattamento dei dati per l\'iscrizione *', 'gestione-associazione' ), $informativa ) . '</label></p>';
-		$h .= '<p><label><input type="checkbox" name="consenso_immagini" value="1"> ' . esc_html__( 'Acconsento all\'uso di foto e video delle attività (facoltativo)', 'gestione-associazione' ) . '</label></p>';
-		$h .= '<p class="ga-nota">' . esc_html__( 'I dati vanno direttamente, cifrati, al gestionale dell\'associazione: il sito non li conserva. La domanda è esaminata dal consiglio direttivo.', 'gestione-associazione' ) . '</p>';
-		return $h . '<p><button type="submit">' . esc_html__( 'Invia la domanda', 'gestione-associazione' ) . '</button></p></form>';
+		if ( 'nascosto' !== GA_Personalizza::stato_campo( 'domanda', 'consenso_immagini' ) ) {
+			$h .= '<p><label><input type="checkbox" name="consenso_immagini" value="1"> ' . esc_html__( 'Acconsento all\'uso di foto e video delle attività (facoltativo)', 'gestione-associazione' ) . '</label></p>';
+		}
+		return $h . self::fine_modulo( 'domanda' );
 	}
 
 	public static function mostra_contatti( $attributi = array() ): string {
@@ -280,14 +369,13 @@ final class GA_Moduli {
 		if ( isset( self::$esito['contatti']['ok'] ) ) {
 			return self::avviso( 'contatti' );
 		}
-		$h  = self::avviso( 'contatti' ) . self::inizio_modulo( 'contatti', 'ga-contatti' );
+		$h  = self::avviso( 'contatti' ) . self::intro( 'contatti' ) . self::inizio_modulo( 'contatti', 'ga-contatti' );
 		$h .= self::input( 'nome', __( 'Nome e cognome', 'gestione-associazione' ), 'text', true, 'maxlength="200" autocomplete="name"' );
 		$h .= self::input( 'email', __( 'Email', 'gestione-associazione' ), 'email', true, 'autocomplete="email"' );
-		$h .= self::input( 'telefono', __( 'Telefono (facoltativo)', 'gestione-associazione' ), 'tel', false, 'maxlength="30"' );
-		$h .= self::input( 'oggetto', __( 'Oggetto', 'gestione-associazione' ), 'text', false, 'maxlength="200"' );
+		$h .= self::input_regolabile( 'contatti', 'telefono', __( 'Telefono', 'gestione-associazione' ), 'tel', 'maxlength="30" autocomplete="tel"' );
+		$h .= self::input_regolabile( 'contatti', 'oggetto', __( 'Oggetto', 'gestione-associazione' ), 'text', 'maxlength="200"' );
 		$h .= '<p><label for="ga-testo">' . esc_html__( 'Messaggio', 'gestione-associazione' ) . ' *</label><textarea id="ga-testo" name="testo" rows="6" maxlength="10000" required>' . esc_textarea( self::campo( 'testo', 10000 ) ) . '</textarea></p>';
-		$h .= '<p class="ga-nota">' . esc_html__( 'Il messaggio arriva, cifrato, alla segreteria dell\'associazione.', 'gestione-associazione' ) . '</p>';
-		return $h . '<p><button type="submit">' . esc_html__( 'Invia', 'gestione-associazione' ) . '</button></p></form>';
+		return $h . self::fine_modulo( 'contatti' );
 	}
 
 	private static function data( ?string $iso, string $formato = 'j F Y, H:i' ): string {
@@ -295,7 +383,9 @@ final class GA_Moduli {
 	}
 
 	public static function mostra_eventi( $attributi = array() ): string {
-		$a       = shortcode_atts( array( 'quanti' => 20, 'uuid' => '' ), $attributi );
+		$a       = shortcode_atts( array( 'quanti' => 20, 'uuid' => '', 'adesione' => 'si', 'descrizione' => 'si' ), $attributi );
+		$adesione    = ! in_array( strtolower( (string) $a['adesione'] ), array( 'no', '0', 'false' ), true );
+		$descrizione = ! in_array( strtolower( (string) $a['descrizione'] ), array( 'no', '0', 'false' ), true );
 		$eventi  = GA_Eventi::elenco();
 		if ( '' !== $a['uuid'] ) {  // un solo evento (es. nell'articolo creato dal connettore)
 			$eventi = array_values( array_filter( $eventi, fn( $e ) => $e['uuid'] === $a['uuid'] ) );
@@ -313,7 +403,7 @@ final class GA_Moduli {
 			$h .= '<article class="ga-evento' . ( $e['annullato'] ? ' ga-annullato' : '' ) . '" id="ga-evento-' . esc_attr( $e['uuid'] ) . '">';
 			$h .= '<h3>' . ( $e['annullato'] ? esc_html__( 'ANNULLATO – ', 'gestione-associazione' ) : '' ) . esc_html( $e['titolo'] ) . '</h3>';
 			$h .= '<p class="ga-quando">' . esc_html( self::data( $e['inizio'] ) ) . ( $e['luogo'] ? ' · ' . esc_html( $e['luogo'] ) : '' ) . '</p>';
-			if ( $e['descrizione'] ) {
+			if ( $descrizione && $e['descrizione'] ) {
 				$h .= wpautop( esc_html( $e['descrizione'] ) );
 			}
 			if ( $e['quota'] ) {
@@ -322,7 +412,7 @@ final class GA_Moduli {
 			if ( null !== $e['posti_liberi'] ) {
 				$h .= '<p class="ga-posti">' . esc_html( sprintf( _n( '%d posto disponibile', '%d posti disponibili', (int) $e['posti_liberi'], 'gestione-associazione' ), (int) $e['posti_liberi'] ) ) . '</p>';
 			}
-			$h .= self::blocco_adesione( $e );
+			$h .= $adesione ? self::blocco_adesione( $e ) : '';
 			$h .= '</article>';
 		}
 		return $h . '</div>';
@@ -339,16 +429,16 @@ final class GA_Moduli {
 			$h .= ( $corrente === $e['uuid'] ? self::avviso( 'adesione' ) : '' );
 			if ( ! ( $corrente === $e['uuid'] && isset( self::$esito['adesione']['ok'] ) ) ) {
 				$h .= '<details' . ( $aperto || $corrente === $e['uuid'] ? ' open' : '' ) . ' class="ga-adesione-box"><summary>' . esc_html__( 'Aderisci', 'gestione-associazione' ) . '</summary>';
-				$h .= self::inizio_modulo( 'adesione', 'ga-adesione' ) . '<input type="hidden" name="ga_evento" value="' . esc_attr( $e['uuid'] ) . '">';
+				$h .= self::intro( 'adesione' ) . self::inizio_modulo( 'adesione', 'ga-adesione' ) . '<input type="hidden" name="ga_evento" value="' . esc_attr( $e['uuid'] ) . '">';
 				$h .= self::input( 'cognome', __( 'Cognome', 'gestione-associazione' ), 'text', true, 'maxlength="100"' );
-				$h .= self::input( 'nome', __( 'Nome', 'gestione-associazione' ), 'text', false, 'maxlength="100"' );
-				$h .= self::input( 'email', __( 'Email', 'gestione-associazione' ), 'email' );
-				$h .= self::input( 'telefono', __( 'Telefono', 'gestione-associazione' ), 'tel', false, 'maxlength="30"' );
+				$h .= self::input_regolabile( 'adesione', 'nome', __( 'Nome', 'gestione-associazione' ), 'text', 'maxlength="100"' );
+				$h .= self::input_regolabile( 'adesione', 'email', __( 'Email', 'gestione-associazione' ), 'email' );
+				$h .= self::input_regolabile( 'adesione', 'telefono', __( 'Telefono', 'gestione-associazione' ), 'tel', 'maxlength="30"' );
 				if ( $e['accompagnatori_max'] > 0 ) {
 					$h .= self::input( 'accompagnatori', __( 'Accompagnatori', 'gestione-associazione' ), 'number', false, 'min="0" max="' . (int) $e['accompagnatori_max'] . '"' );
 				}
-				$h .= self::input( 'note', __( 'Note', 'gestione-associazione' ), 'text', false, 'maxlength="255"' );
-				$h .= '<p><button type="submit">' . esc_html__( 'Conferma l\'adesione', 'gestione-associazione' ) . '</button></p></form></details>';
+				$h .= self::input_regolabile( 'adesione', 'note', __( 'Note', 'gestione-associazione' ), 'text', 'maxlength="255"' );
+				$h .= self::fine_modulo( 'adesione' ) . '</details>';
 			}
 		} elseif ( ! $e['annullato'] ) {
 			$h .= '<p class="ga-nota">' . esc_html__( 'Adesioni chiuse.', 'gestione-associazione' ) . '</p>';
@@ -357,11 +447,25 @@ final class GA_Moduli {
 	}
 
 	public static function mostra_organigramma( $attributi = array() ): string {
-		$a      = shortcode_atts( array( 'sezione' => '' ), $attributi );
+		$pers   = GA_Personalizza::opzioni()['organigramma'];
+		$a      = shortcode_atts( array( 'sezione' => '', 'organi' => '', 'formato' => $pers['formato'] ), $attributi );
+		$scelti = array_filter( array_map( 'trim', explode( ',', (string) $a['organi'] ) ) );
 		$organi = GA_Eventi::organigramma();
 		$h      = '';
 		foreach ( $organi as $o ) {
 			if ( (string) ( $o['sezione'] ?? '' ) !== (string) $a['sezione'] || empty( $o['componenti'] ) ) {
+				continue;
+			}
+			// con organi="…" si mostrano solo quelli, altrimenti tutti tranne i nascosti nelle impostazioni
+			if ( $scelti ? ! in_array( $o['organo'], $scelti, true ) : in_array( $o['organo'], (array) $pers['nascosti'], true ) ) {
+				continue;
+			}
+			if ( 'tabella' === $a['formato'] ) {
+				$h .= '<section class="ga-organo"><h3>' . esc_html( $o['organo'] ) . '</h3><table class="ga-organo-tabella"><tbody>';
+				foreach ( $o['componenti'] as $c ) {
+					$h .= '<tr><th scope="row">' . esc_html( $c['ruolo_descrizione'] ?? $c['ruolo'] ) . '</th><td>' . esc_html( $c['nome'] ) . '</td></tr>';
+				}
+				$h .= '</tbody></table></section>';
 				continue;
 			}
 			$h .= '<section class="ga-organo"><h3>' . esc_html( $o['organo'] ) . '</h3><ul>';

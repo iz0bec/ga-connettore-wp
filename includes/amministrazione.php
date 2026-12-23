@@ -3,9 +3,10 @@
  * Progetto:    Gestione Associazione - connettore WordPress
  * Autore:      Bartolomeo Santoro aka IZ0BEC
  * Email:       info@iz0bec.info
- * Descrizione: Impostazioni → Gestione Associazione: abbinamento con l'invito del gestionale,
- *              impronta da confrontare per una seconda via, prova del collegamento, articoli
- *              degli eventi, coda degli invii, aggiornamento di eventi e organigramma.
+ * Descrizione: Impostazioni → Gestione Associazione, in tre schede. Collegamento: abbinamento con
+ *              l'invito del gestionale, impronta, prova, eventi sul sito, coda degli invii.
+ *              Personalizza: testi e campi dei moduli, aspetto, avvisi email, organigramma.
+ *              Guida: come usare il plugin (includes/guida.php).
  * Licenza:     CC0 1.0 Universal (pubblico dominio)
  * SPDX-License-Identifier: CC0-1.0
  */
@@ -26,10 +27,18 @@ final class GA_Amministrazione {
 		add_action( 'admin_post_ga_azione', array( __CLASS__, 'azione' ) );
 	}
 
-	private static function torna( string $tipo, string $messaggio ): void {
+	private static function torna( string $tipo, string $messaggio, string $scheda = '' ): void {
 		set_transient( 'ga_avviso_' . get_current_user_id(), array( $tipo, $messaggio ), 60 );
-		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGINA ) );
+		wp_safe_redirect( admin_url( 'options-general.php?page=' . self::PAGINA . ( '' !== $scheda ? '&scheda=' . $scheda : '' ) ) );
 		exit;
+	}
+
+	public static function schede(): array {
+		return array(
+			'collegamento' => __( 'Collegamento', 'gestione-associazione' ),
+			'personalizza' => __( 'Personalizza', 'gestione-associazione' ),
+			'guida'        => __( 'Guida', 'gestione-associazione' ),
+		);
 	}
 
 	public static function azione(): void {
@@ -91,6 +100,14 @@ final class GA_Amministrazione {
 						? __( 'Invio eliminato: quei dati non arriveranno al gestionale.', 'gestione-associazione' )
 						: __( 'Invio non trovato.', 'gestione-associazione' ) );
 					break;
+				case 'personalizza':
+					GA_Personalizza::salva( $_POST );  // ripulito campo per campo in salva()
+					self::torna( 'success', __( 'Personalizzazioni salvate.', 'gestione-associazione' ), 'personalizza' );
+					break;
+				case 'personalizza_azzera':
+					delete_option( GA_Personalizza::OPZIONE );
+					self::torna( 'warning', __( 'Personalizzazioni tolte: moduli e pagine tornano come all\'installazione.', 'gestione-associazione' ), 'personalizza' );
+					break;
 				case 'scollega':
 					GA_Connettore::scollega();
 					self::torna( 'warning', __( 'Collegamento tolto da questo sito. Revocate anche la controparte nel gestionale.', 'gestione-associazione' ) );
@@ -116,9 +133,29 @@ final class GA_Amministrazione {
 		$avviso = get_transient( 'ga_avviso_' . get_current_user_id() );
 		delete_transient( 'ga_avviso_' . get_current_user_id() );
 		$s = GA_Connettore::stato();
+		$scheda = sanitize_key( wp_unslash( $_GET['scheda'] ?? 'collegamento' ) );
+		$scheda = array_key_exists( $scheda, self::schede() ) ? $scheda : 'collegamento';
 		echo '<div class="wrap"><h1>' . esc_html__( 'Gestione Associazione', 'gestione-associazione' ) . '</h1>';
 		if ( $avviso ) {
 			echo '<div class="notice notice-' . esc_attr( $avviso[0] ) . '"><p>' . esc_html( $avviso[1] ) . '</p></div>';
+		}
+		echo '<nav class="nav-tab-wrapper">';
+		foreach ( self::schede() as $chiave => $etichetta ) {
+			echo '<a class="nav-tab' . ( $scheda === $chiave ? ' nav-tab-active' : '' ) . '" href="' . esc_url( admin_url( 'options-general.php?page=' . self::PAGINA . '&scheda=' . $chiave ) ) . '">' . esc_html( $etichetta ) . '</a>';
+		}
+		echo '</nav>';
+		if ( 'personalizza' === $scheda ) {
+			self::pagina_personalizza();
+			echo '</div>';
+			return;
+		}
+		if ( 'guida' === $scheda ) {
+			GA_Guida::mostra();
+			echo '</div>';
+			return;
+		}
+		if ( ! GA_Connettore::abbinato() ) {
+			echo '<div class="notice notice-info inline"><p>' . wp_kses( sprintf( __( 'Prima volta? La <a href="%s">Guida</a> spiega passo per passo come collegare il sito e mettere i moduli nelle pagine.', 'gestione-associazione' ), esc_url( admin_url( 'options-general.php?page=' . self::PAGINA . '&scheda=guida' ) ) ), array( 'a' => array( 'href' => array() ) ) ) . '</p></div>';
 		}
 		$errore = get_option( 'ga_ultimo_errore' );
 		if ( $errore ) {
@@ -189,7 +226,7 @@ final class GA_Amministrazione {
 		}
 
 		$cache = get_option( GA_Eventi::CACHE, array() );
-		echo '<h2>' . esc_html__( 'Sul sito', 'gestione-associazione' ) . '</h2><p>' . esc_html( sprintf( __( 'Eventi in cache: %1$d (letti il %2$s). Shortcode: [ga_domanda sezione="codice" statuto="url" informativa="url"], [ga_contatti], [ga_eventi], [ga_organigramma sezione="codice"], [ga_verifica_tessera], [ga_cimeli], [ga_cimelio id="…"], [ga_foto_cimelio id="c-…"]; gli stessi sono disponibili come blocchi.', 'gestione-associazione' ),
+		echo '<h2>' . esc_html__( 'Sul sito', 'gestione-associazione' ) . '</h2><p>' . esc_html( sprintf( __( 'Eventi in cache: %1$d (letti il %2$s). Shortcode e blocchi da mettere nelle pagine: vedi la scheda Guida.', 'gestione-associazione' ),
 			count( $cache['eventi'] ?? array() ), isset( $cache['letto_il'] ) ? wp_date( 'd/m/Y H:i', $cache['letto_il'] ) : '-' ) ) . '</p>';
 
 		$foto = GA_Cimeli::foto_disponibili();
@@ -205,5 +242,88 @@ final class GA_Amministrazione {
 			echo self::modulo( 'scollega', '', __( 'Togli il collegamento', 'gestione-associazione' ), 'button-link-delete' );
 		}
 		echo '</div>';
+	}
+
+	// --- scheda Personalizza -----------------------------------------------------------------------
+
+	private static function area( string $nome, string $valore, string $segnaposto, int $righe = 2 ): string {
+		return '<textarea class="large-text" rows="' . $righe . '" name="' . esc_attr( $nome ) . '" placeholder="' . esc_attr( $segnaposto ) . '">' . esc_textarea( $valore ) . '</textarea>';
+	}
+
+	private static function pagina_personalizza(): void {
+		$o = GA_Personalizza::opzioni();
+		$h = '<p>' . esc_html__( 'Lasciate vuoto un testo per usare quello predefinito (mostrato in grigio). Le modifiche valgono per tutti i moduli del sito, shortcode e blocchi. Nei testi lunghi si possono usare grassetto, corsivo e collegamenti (HTML semplice).', 'gestione-associazione' ) . '</p>';
+
+		$h .= '<h2>' . esc_html__( 'Testi e campi dei moduli', 'gestione-associazione' ) . '</h2>';
+		$campi_reg = GA_Personalizza::campi_regolabili();
+		$stati     = array(
+			'facoltativo'  => __( 'Facoltativo', 'gestione-associazione' ),
+			'obbligatorio' => __( 'Obbligatorio', 'gestione-associazione' ),
+			'nascosto'     => __( 'Nascosto', 'gestione-associazione' ),
+		);
+		foreach ( GA_Personalizza::nomi_moduli() as $modulo => $nome ) {
+			$h .= '<h3>' . esc_html( $nome ) . '</h3><table class="form-table">';
+			foreach ( GA_Personalizza::testi_regolabili() as $chiave => $etichetta ) {
+				if ( 'adesione' === $modulo && 'nota' === $chiave ) {
+					continue;
+				}
+				$valore = (string) ( $o['testi'][ $modulo ][ $chiave ] ?? '' );
+				$pred   = GA_Personalizza::predefinito( $modulo, $chiave );
+				$campo  = 'pulsante' === $chiave
+					? '<input class="regular-text" name="testi[' . esc_attr( $modulo ) . '][pulsante]" value="' . esc_attr( $valore ) . '" placeholder="' . esc_attr( $pred ) . '">'
+					: self::area( 'testi[' . $modulo . '][' . $chiave . ']', $valore, '' !== $pred ? $pred : __( '(nessun testo)', 'gestione-associazione' ) );
+				$h .= '<tr><th>' . esc_html( $etichetta ) . '</th><td>' . $campo . '</td></tr>';
+			}
+			$righe = '';
+			foreach ( $campi_reg[ $modulo ] as $campo => $etichetta ) {
+				$attuale = $o['campi'][ $modulo ][ $campo ] ?? 'facoltativo';
+				$righe  .= '<label class="ga-campo-stato">' . esc_html( $etichetta ) . ' <select name="campi[' . esc_attr( $modulo ) . '][' . esc_attr( $campo ) . ']">';
+				foreach ( $stati as $stato => $nome_stato ) {
+					if ( 'consenso_immagini' === $campo && 'obbligatorio' === $stato ) {
+						continue;  // un consenso non si può imporre
+					}
+					$righe .= '<option value="' . esc_attr( $stato ) . '"' . selected( $attuale, $stato, false ) . '>' . esc_html( $nome_stato ) . '</option>';
+				}
+				$righe .= '</select></label> ';
+			}
+			$fissi = array(
+				'contatti' => __( 'Sempre obbligatori: nome, email, messaggio.', 'gestione-associazione' ),
+				'domanda'  => __( 'Sempre obbligatori (li richiede il gestionale): cognome, nome, codice fiscale, nascita, residenza, statuto e consenso al trattamento.', 'gestione-associazione' ),
+				'adesione' => __( 'Sempre obbligatorio: cognome. Gli accompagnatori compaiono se l\'evento li prevede.', 'gestione-associazione' ),
+			);
+			$h .= '<tr><th>' . esc_html__( 'Campi', 'gestione-associazione' ) . '</th><td>' . $righe . '<p class="description">' . esc_html( $fissi[ $modulo ] ) . '</p></td></tr></table>';
+		}
+
+		$a  = $o['aspetto'];
+		$h .= '<h2>' . esc_html__( 'Aspetto', 'gestione-associazione' ) . '</h2><p>' . esc_html__( 'Il plugin usa i caratteri e i colori del tema. Qui potete dare un colore ai pulsanti e ai bordi e incorniciare i moduli; per altro usate Aspetto → Personalizza → CSS aggiuntivo (le classi sono elencate nella Guida).', 'gestione-associazione' ) . '</p><table class="form-table">';
+		$h .= '<tr><th><label for="ga-colore">' . esc_html__( 'Colore principale', 'gestione-associazione' ) . '</label></th><td><input id="ga-colore" name="colore" value="' . esc_attr( $a['colore'] ) . '" placeholder="#1e5aa8" pattern="#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?" class="small-text"> <span class="description">' . esc_html__( 'Codice esadecimale (es. #1e5aa8); vuoto = quello del tema. Il testo dei pulsanti diventa bianco: scegliete un colore scuro.', 'gestione-associazione' ) . '</span></td></tr>';
+		$h .= '<tr><th><label for="ga-larghezza">' . esc_html__( 'Larghezza dei campi', 'gestione-associazione' ) . '</label></th><td><input id="ga-larghezza" type="number" min="20" max="80" name="larghezza" value="' . (int) $a['larghezza'] . '" class="small-text"> em</td></tr>';
+		$h .= '<tr><th>' . esc_html__( 'Riquadro', 'gestione-associazione' ) . '</th><td><label><input type="checkbox" name="riquadro" value="1"' . checked( ! empty( $a['riquadro'] ), true, false ) . '> ' . esc_html__( 'Incornicia i moduli con un bordo leggero', 'gestione-associazione' ) . '</label></td></tr></table>';
+
+		$av = $o['avvisi'];
+		$h .= '<h2>' . esc_html__( 'Avvisi via email', 'gestione-associazione' ) . '</h2><p>' . esc_html__( 'Le email partono dal sito (come quelle di WordPress) e non contengono i dati inviati: quelli restano solo nel gestionale, per riservatezza.', 'gestione-associazione' ) . '</p><table class="form-table">';
+		$h .= '<tr><th><label for="ga-destinatari">' . esc_html__( 'Avvisare', 'gestione-associazione' ) . '</label></th><td><input id="ga-destinatari" class="large-text" name="destinatari" value="' . esc_attr( $av['destinatari'] ) . '" placeholder="segreteria@example.org, presidente@example.org"><p>';
+		foreach ( GA_Personalizza::nomi_moduli() as $modulo => $nome ) {
+			$h .= '<label><input type="checkbox" name="avvisi_moduli[]" value="' . esc_attr( $modulo ) . '"' . checked( in_array( $modulo, (array) $av['moduli'], true ), true, false ) . '> ' . esc_html( $nome ) . '</label> &nbsp; ';
+		}
+		$h .= '</p><p class="description">' . esc_html__( 'A ogni invio dai moduli scelti arriva un avviso a questi indirizzi.', 'gestione-associazione' ) . '</p></td></tr>';
+		$h .= '<tr><th>' . esc_html__( 'Ricevuta a chi scrive', 'gestione-associazione' ) . '</th><td><label><input type="checkbox" name="ricevuta" value="1"' . checked( ! empty( $av['ricevuta'] ), true, false ) . '> ' . esc_html__( 'Manda una conferma all\'email indicata nel modulo', 'gestione-associazione' ) . '</label>'
+			. self::area( 'testo_ricevuta', (string) $av['testo_ricevuta'], __( 'Buongiorno, abbiamo ricevuto il vostro invio. Vi risponderemo appena possibile.', 'gestione-associazione' ), 4 ) . '</td></tr></table>';
+
+		$og     = $o['organigramma'];
+		$organi = array_unique( array_filter( array_map( fn( $x ) => (string) ( $x['organo'] ?? '' ), GA_Eventi::organigramma() ) ) );
+		$h .= '<h2>' . esc_html__( 'Organigramma', 'gestione-associazione' ) . '</h2><table class="form-table"><tr><th>' . esc_html__( 'Organi da non mostrare', 'gestione-associazione' ) . '</th><td>';
+		if ( $organi ) {
+			foreach ( $organi as $organo ) {
+				$h .= '<label><input type="checkbox" name="organi_nascosti[]" value="' . esc_attr( $organo ) . '"' . checked( in_array( $organo, (array) $og['nascosti'], true ), true, false ) . '> ' . esc_html( $organo ) . '</label><br>';
+			}
+		} else {
+			$h .= '<p class="description">' . esc_html__( 'L\'organigramma non è ancora stato letto dal gestionale.', 'gestione-associazione' ) . '</p>';
+		}
+		$h .= '</td></tr><tr><th>' . esc_html__( 'Formato', 'gestione-associazione' ) . '</th><td><select name="organi_formato"><option value="elenco"' . selected( $og['formato'], 'elenco', false ) . '>' . esc_html__( 'Elenco', 'gestione-associazione' ) . '</option><option value="tabella"' . selected( $og['formato'], 'tabella', false ) . '>' . esc_html__( 'Tabella', 'gestione-associazione' ) . '</option></select></td></tr></table>';
+
+		echo self::modulo( 'personalizza', $h, __( 'Salva le personalizzazioni', 'gestione-associazione' ) );  // phpcs:ignore WordPress.Security.EscapeOutput -- costruito con esc_*
+		echo self::modulo( 'personalizza_azzera', '', __( 'Torna alle impostazioni predefinite', 'gestione-associazione' ), 'button-link-delete' );  // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '<style>.ga-campo-stato{display:inline-block;margin:0 1.5em .5em 0}</style>';
 	}
 }

@@ -17,6 +17,31 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.1.0] - 2026-12-23
+
+### Aggiunto
+
+- **Scheda Personalizza** (opzione `ga_personalizza`, `includes/personalizza.php`): testi dei moduli
+  contatti, domanda e adesione (introduzione, nota, pulsante, messaggio dopo l'invio); campi facoltativi
+  resi obbligatori o nascosti, controllati anche dal server (il consenso alle immagini non può essere
+  obbligatorio); colore principale, larghezza dei campi e riquadro (CSS in linea sul foglio del plugin);
+  avvisi email alla segreteria e ricevuta a chi scrive, **senza i dati inviati**; organi da non mostrare e
+  formato dell'organigramma. «Torna alle impostazioni predefinite» toglie tutto.
+- **Scheda Guida** (`includes/guida.php`): stato del plugin (collegamento, ultimo aggiornamento, cron,
+  coda), primi passi, tabella dei moduli con esempi da copiare e ambiti richiesti, pagine che usano già il
+  plugin, eventi, riservatezza, problemi frequenti, agganci per il codice.
+- Shortcode e blocchi: `[ga_eventi adesione="no" descrizione="no"]`,
+  `[ga_organigramma organi="…" formato="elenco|tabella"]`.
+- Agganci: filtri `ga_html` e `ga_html_<nome>` (shortcode e blocchi), `ga_testo`, `ga_campo`; azione
+  `ga_invio_riuscito`.
+- Collegamenti «Impostazioni» e «Guida» nell'elenco dei plugin; prova `tests/personalizza.php`.
+
+### Modificato
+
+- Impostazioni in tre schede (Collegamento, Personalizza, Guida); l'elenco degli shortcode passa alla Guida.
+- Modulo contatti: l'etichetta «Telefono (facoltativo)» diventa «Telefono» (l'asterisco indica i campi
+  obbligatori); le note in fondo ai moduli sono paragrafi in un `div.ga-nota`.
+
 ## [1.0.0] - 2026-12-22
 
 ### Modificato

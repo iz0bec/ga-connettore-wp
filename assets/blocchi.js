@@ -16,8 +16,8 @@
 	var blocchi = {
 		'domanda': { titolo: 'Domanda di iscrizione', icona: 'id', campi: { sezione: 'Codice della sezione', statuto: 'Indirizzo dello statuto', informativa: 'Indirizzo dell\'informativa' } },
 		'contatti': { titolo: 'Modulo contatti', icona: 'email', campi: {} },
-		'eventi': { titolo: 'Eventi con adesione', icona: 'calendar-alt', campi: { quanti: 'Quanti eventi' } },
-		'organigramma': { titolo: 'Organigramma', icona: 'groups', campi: { sezione: 'Codice della sezione (vuoto: l\'ente)' } },
+		'eventi': { titolo: 'Eventi con adesione', icona: 'calendar-alt', campi: { quanti: 'Quanti eventi', adesione: 'Modulo di adesione: si o no', descrizione: 'Descrizione: si o no' } },
+		'organigramma': { titolo: 'Organigramma', icona: 'groups', campi: { sezione: 'Codice della sezione (vuoto: l\'ente)', organi: 'Solo questi organi (nomi separati da virgole)', formato: 'Formato: elenco o tabella' } },
 		'verifica-tessera': { titolo: 'Verifica della tessera', icona: 'yes-alt', campi: {} },
 		'calendario': { titolo: 'Calendario degli eventi', icona: 'calendar', campi: { vista: 'Vista iniziale (lista, mese, giorno)', quanti: 'Quanti eventi nell\'elenco' } },
 		'prossimi-eventi': { titolo: 'Prossimi eventi', icona: 'list-view', campi: { quanti: 'Quanti eventi' } },

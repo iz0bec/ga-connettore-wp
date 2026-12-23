@@ -4,7 +4,7 @@ Tags: associazione, iscrizione, eventi, terzo settore, calendario
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: CC0-1.0
 License URI: https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -28,6 +28,10 @@ Gli eventi segnati «pubblica sui siti collegati» diventano eventi del calendar
 * `[ga_calendario vista="lista|mese|giorno"]` - il calendario degli eventi;
 * `[ga_prossimi_eventi quanti="5"]` - i prossimi eventi.
 
+Personalizzazione (Impostazioni → Gestione Associazione → Personalizza): testi dei moduli (introduzione, nota, pulsante, messaggio dopo l'invio), campi facoltativi da rendere obbligatori o da nascondere, colore principale, larghezza dei campi e riquadro, avvisi via email alla segreteria e ricevuta a chi scrive (senza i dati inviati), organi da non mostrare e formato dell'organigramma. Negli shortcode: `[ga_eventi adesione="no" descrizione="no"]`, `[ga_organigramma organi="Consiglio direttivo" formato="tabella"]`. Per il codice del tema: filtri `ga_html`, `ga_html_<nome>`, `ga_testo`, `ga_campo` e azione `ga_invio_riuscito`.
+
+La scheda **Guida** spiega passo per passo collegamento, moduli (con esempi da copiare), eventi, riservatezza e problemi frequenti, mostra lo stato del plugin e le pagine che già usano i moduli.
+
 Richiede le estensioni PHP sodium e openssl (presenti nelle installazioni comuni) e un gestionale Gestione Associazione 1.0.90 o successivo (1.20.0 per il catalogo dei cimeli).
 
 Codice sorgente: https://github.com/iz0bec/ga-connettore-wp (copia su https://mygitlab.iz0bec.info/sbart64/ga-connettore-wp). Gestionale: https://github.com/iz0bec/gestione_associazione
@@ -41,10 +45,20 @@ Codice sorgente: https://github.com/iz0bec/ga-connettore-wp (copia su https://my
 
 == Upgrade Notice ==
 
+= 1.1.0 =
+Nuove schede Personalizza e Guida. Si aggiorna sopra senza rifare l'abbinamento; senza personalizzazioni i moduli restano come prima (cambia solo l'etichetta «Telefono (facoltativo)» del modulo contatti, ora «Telefono»).
+
 = 1.0.0 =
 Stesso funzionamento della 0.3.0, ora con versioni proprie: si aggiorna sopra senza rifare l'abbinamento.
 
 == Changelog ==
+
+= 1.1.0 =
+* Scheda Personalizza: testi dei moduli contatti, domanda e adesione (introduzione, nota, pulsante, messaggio dopo l'invio); campi facoltativi facoltativi, obbligatori o nascosti (controllati anche dal server); colore principale, larghezza dei campi, riquadro; avvisi email alla segreteria e ricevuta a chi scrive, senza i dati inviati; organi da non mostrare e formato dell'organigramma (elenco o tabella).
+* Scheda Guida: stato del plugin (collegamento, aggiornamenti, cron, coda), primi passi, tabella dei moduli con esempi da copiare e permessi richiesti, pagine che usano il plugin, eventi, riservatezza, problemi frequenti, agganci per il codice.
+* Shortcode e blocchi: [ga_eventi adesione="no" descrizione="no"], [ga_organigramma organi="…" formato="elenco|tabella"].
+* Per gli sviluppatori: filtri ga_html e ga_html_<nome> (anche sui blocchi), ga_testo, ga_campo; azione ga_invio_riuscito.
+* Elenco dei plugin: collegamenti «Impostazioni» e «Guida».
 
 = 1.0.0 =
 * Progetto a sé stante (repository ga-connettore-wp, versioni proprie): nessuna modifica di funzionamento rispetto alla 0.3.0; aggiornando dalla 0.x impostazioni, chiavi e abbinamento restano.

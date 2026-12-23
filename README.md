@@ -34,7 +34,7 @@ Il plugin non dipende dal codice del gestionale, solo dal contratto delle API
 Scaricare `gestione-associazione-X.Y.Z.zip` dalle
 [release](https://github.com/iz0bec/ga-connettore-wp/releases) e caricarlo da *Plugin → Aggiungi
 nuovo → Carica plugin* (o copiare la cartella `gestione-associazione` in `wp-content/plugins/`).
-Abbinamento e uso: `readme.txt` e la
+Abbinamento e uso: la scheda **Guida** del plugin (*Impostazioni → Gestione Associazione*), `readme.txt` e la
 [guida del gestionale](https://github.com/iz0bec/gestione_associazione/blob/main/docs/sistema/connettore-wordpress.md).
 
 Aggiornando da una versione precedente (anche dalla 0.x distribuita con il gestionale) impostazioni,
@@ -52,7 +52,9 @@ chiavi e abbinamento restano: la cartella del plugin è sempre `gestione-associa
 | `includes/calendario.php` | calendario proprio degli eventi (tipo `ga_evento`, viste, iCal, schema.org) |
 | `includes/cimeli.php` | catalogo dei cimeli e copia delle foto pubblicate |
 | `includes/moduli.php` | shortcode e moduli (domanda, contatti, adesioni, verifica tessera) |
-| `includes/amministrazione.php` | Impostazioni → Gestione Associazione |
+| `includes/amministrazione.php` | Impostazioni → Gestione Associazione (schede Collegamento e Personalizza) |
+| `includes/personalizza.php` | testi, campi, aspetto, avvisi email, organigramma; filtri per il codice |
+| `includes/guida.php` | scheda Guida: stato del plugin e istruzioni d'uso |
 | `assets/blocchi.js` | blocchi dell'editor (senza compilazione) |
 | `assets/moduli.js` | rinnovo del gettone anti-spam al caricamento della pagina |
 | `templates/` | modelli delle pagine del calendario |
@@ -63,6 +65,7 @@ chiavi e abbinamento restano: la cartella del plugin è sempre `gestione-associa
 ```bash
 php tests/esegui.php     # vettori RFC 9421, RFC 3394, JWE, firma e verifica
 php tests/cimeli.php     # catalogo dei cimeli con un WordPress simulato
+php tests/personalizza.php  # personalizzazioni: pulizia dei dati salvati, testi, campi, CSS
 ```
 
 **Prova incrociata** con il gestionale: con questo repository accanto a quello del gestionale

@@ -19,6 +19,9 @@
 .ga-evento { margin: 0 0 2em; }
 .ga-annullato h3 { text-decoration: line-through; }
 .ga-organo ul { list-style: none; padding-left: 0; }
+.ga-organo-tabella { border-collapse: collapse; }
+.ga-organo-tabella th, .ga-organo-tabella td { text-align: left; padding: .25em 1em .25em 0; vertical-align: top; }
+.ga-intro { margin: 0 0 1em; }
 .ga-ruolo { font-weight: 600; margin-right: .3em; }
 
 /* calendario degli eventi (0.2.0) */
