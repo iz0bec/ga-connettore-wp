@@ -17,6 +17,18 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.1.1] - 2026-12-23
+
+### Corretto
+
+- **Doppioni e spam nei moduli** (contatti, domanda, adesione): ricaricando la pagina dopo un invio
+  riuscito il browser rimandava il modulo e il messaggio arrivava due volte. Ora dopo l'invio la pagina si
+  ricarica da sola con la conferma (Post/Redirect/Get, `?ga_inviato=`); il gettone del modulo è monouso
+  (blocco atomico in `wp_options`, liberato se i dati vanno corretti, ripulito alla scadenza), così lo
+  stesso modulo non passa due volte nemmeno se rimandato da un programma; al massimo 5 invii riusciti
+  all'ora per modulo da uno stesso indirizzo IP (filtro `ga_limite_invii`, 0 = nessun limite). Il sito
+  deve vedere l'IP vero dietro il proxy (`mod_remoteip` o `real_ip` di nginx). Voce nella Guida.
+
 ## [1.1.0] - 2026-12-23
 
 ### Aggiunto

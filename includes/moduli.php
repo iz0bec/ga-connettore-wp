@@ -8,6 +8,8 @@
  *              partono subito cifrati verso il gestionale e non restano nel sito; anti-spam con
  *              campo nascosto e tempo minimo di compilazione, senza servizi esterni; il gettone
  *              col tempo si rinnova al caricamento della pagina (REST), così regge la cache di pagina.
+ *              Contro i doppioni: ogni modulo aperto si invia una volta sola (gettone monouso), dopo
+ *              l'invio la pagina si ricarica (Post/Redirect/Get) e c'è un limite di invii per IP.
  * Licenza:     CC0 1.0 Universal (pubblico dominio)
  * SPDX-License-Identifier: CC0-1.0
  */
@@ -21,6 +23,7 @@ final class GA_Moduli {
 	const SECONDI_MINIMI = 4;
 	const ORE_MASSIME    = 3;
 	const MODULI         = array( 'domanda', 'contatti', 'adesione' );
+	const INVII_ORA      = 5;  // invii riusciti per modulo e per indirizzo IP in un'ora (filtro ga_limite_invii)
 
 	/** Esito dell'invio in corso (stessa richiesta: i campi restano compilati se c'è un errore). */
 	private static $esito = array();
@@ -30,6 +33,7 @@ final class GA_Moduli {
 			add_shortcode( 'ga_' . $nome, array( __CLASS__, 'mostra_' . $nome ) );
 		}
 		add_action( 'init', array( __CLASS__, 'ricevi' ) );
+		add_action( 'init', array( __CLASS__, 'dopo_invio' ) );
 		add_action( 'wp_enqueue_scripts', function () {
 			wp_register_style( 'gestione-associazione', GA_URL . 'assets/stile.css', array(), GA_VERSIONE );
 			wp_add_inline_style( 'gestione-associazione', GA_Personalizza::css() );
@@ -126,9 +130,18 @@ final class GA_Moduli {
 			return;
 		}
 		$modulo = sanitize_key( wp_unslash( $_POST['ga_modulo'] ) );
-		$errore = self::controlla_spam( $modulo );
+		if ( ! in_array( $modulo, self::MODULI, true ) ) {
+			return;
+		}
+		$errore = self::controlla_spam( $modulo ) ?? self::controlla_limite( $modulo );
 		if ( $errore ) {
 			self::$esito[ $modulo ] = array( 'errore' => $errore );
+			return;
+		}
+		// gettone monouso: lo stesso modulo (anche rimandato dal browser o da un programma) passa una volta sola
+		$gettone = 'gettone_' . md5( sanitize_text_field( wp_unslash( $_POST['ga_t'] ?? '' ) ) );
+		if ( ! GA_Connettore::blocca( $gettone, self::ORE_MASSIME * HOUR_IN_SECONDS + MINUTE_IN_SECONDS ) ) {
+			self::$esito[ $modulo ] = array( 'errore' => __( 'Questo modulo è già stato inviato. Per un nuovo messaggio ricaricate la pagina.', 'gestione-associazione' ) );
 			return;
 		}
 		try {
@@ -150,7 +163,74 @@ final class GA_Moduli {
 		} catch ( Throwable $e ) {
 			$esito = array( 'errore' => __( 'Invio non riuscito: riprovare più tardi.', 'gestione-associazione' ) );
 		}
+		if ( ! isset( $esito['ok'] ) ) {
+			GA_Connettore::sblocca( $gettone );  // dati da correggere: lo stesso modulo si può rimandare
+			self::$esito[ $modulo ] = $esito;
+			return;
+		}
+		self::conta_invio( $modulo );
+		self::pulisci_gettoni();
+		// Post/Redirect/Get: ricaricare la pagina non rimanda il modulo
+		$indirizzo = remove_query_arg( array( 'ga_inviato', 'ga_coda', 'ga_evento' ), wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ) );
+		$extra     = array( 'ga_inviato' => $modulo );
+		if ( ! empty( $esito['coda'] ) ) {
+			$extra['ga_coda'] = 1;
+		}
+		if ( ! empty( $esito['evento'] ) ) {
+			$extra['ga_evento'] = $esito['evento'];
+		}
+		$ancora = 'adesione' === $modulo && ! empty( $esito['evento'] ) ? '#ga-evento-' . $esito['evento'] : '#ga-esito-' . $modulo;
+		if ( wp_safe_redirect( add_query_arg( $extra, $indirizzo ) . $ancora, 303 ) ) {
+			exit;
+		}
 		self::$esito[ $modulo ] = $esito;
+	}
+
+	/** Dopo il reindirizzamento: il messaggio di conferma al posto del modulo. */
+	public static function dopo_invio(): void {
+		$modulo = sanitize_key( wp_unslash( $_GET['ga_inviato'] ?? '' ) );
+		if ( '' === $modulo || ! in_array( $modulo, self::MODULI, true ) || 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+			return;
+		}
+		$esito = array( 'ok' => ! empty( $_GET['ga_coda'] ) ? self::testo_coda() : GA_Personalizza::testo( $modulo, 'conferma' ) );
+		$evento = sanitize_text_field( wp_unslash( $_GET['ga_evento'] ?? '' ) );
+		if ( preg_match( '/^[0-9a-f-]{36}$/', $evento ) ) {
+			$esito['evento'] = $evento;
+		}
+		self::$esito[ $modulo ] = $esito;
+	}
+
+	private static function testo_coda(): string {
+		return __( 'Ricevuto. Il gestionale ora non può riceverlo: il messaggio è conservato cifrato e verrà consegnato appena possibile.', 'gestione-associazione' );
+	}
+
+	// --- limite di invii per indirizzo -----------------------------------------------------------
+
+	private static function chiave_limite( string $modulo ): string {
+		$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
+		return 'ga_invii_' . md5( $modulo . '|' . $ip );
+	}
+
+	private static function controlla_limite( string $modulo ): ?string {
+		$limite = (int) apply_filters( 'ga_limite_invii', self::INVII_ORA, $modulo );
+		if ( $limite > 0 && (int) get_transient( self::chiave_limite( $modulo ) ) >= $limite ) {
+			return __( 'Troppi invii da questo indirizzo: riprovare fra un\'ora o scriverci per email.', 'gestione-associazione' );
+		}
+		return null;
+	}
+
+	private static function conta_invio( string $modulo ): void {
+		$chiave = self::chiave_limite( $modulo );
+		set_transient( $chiave, (int) get_transient( $chiave ) + 1, HOUR_IN_SECONDS );
+	}
+
+	/** Toglie i gettoni monouso scaduti (una riga per invio in wp_options). */
+	private static function pulisci_gettoni(): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d",
+			$wpdb->esc_like( GA_Connettore::PREFISSO_BLOCCO . 'gettone_' ) . '%', time()
+		) );
 	}
 
 	private static function esito_invio( array $risultato, string $ok, string $modulo = '', string $email = '' ): array {
@@ -164,7 +244,7 @@ final class GA_Moduli {
 			do_action( 'ga_invio_riuscito', $modulo, $in_coda );
 		}
 		if ( $in_coda ) {
-			return array( 'ok' => __( 'Ricevuto. Il gestionale ora non può riceverlo: il messaggio è conservato cifrato e verrà consegnato appena possibile.', 'gestione-associazione' ) );
+			return array( 'ok' => self::testo_coda(), 'coda' => true );
 		}
 		return array( 'ok' => '' !== $modulo ? GA_Personalizza::testo( $modulo, 'conferma', $ok ) : $ok );
 	}
@@ -278,10 +358,10 @@ final class GA_Moduli {
 	private static function avviso( string $modulo ): string {
 		$e = self::$esito[ $modulo ] ?? array();
 		if ( isset( $e['ok'] ) ) {
-			return '<div class="ga-avviso ga-ok" role="status">' . esc_html( $e['ok'] ) . '</div>';
+			return '<div class="ga-avviso ga-ok" id="ga-esito-' . esc_attr( $modulo ) . '" role="status">' . esc_html( $e['ok'] ) . '</div>';
 		}
 		if ( isset( $e['errore'] ) ) {
-			return '<div class="ga-avviso ga-errore" role="alert">' . esc_html( $e['errore'] ) . '</div>';
+			return '<div class="ga-avviso ga-errore" id="ga-esito-' . esc_attr( $modulo ) . '" role="alert">' . esc_html( $e['errore'] ) . '</div>';
 		}
 		return '';
 	}

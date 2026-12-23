@@ -4,7 +4,7 @@ Tags: associazione, iscrizione, eventi, terzo settore, calendario
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: CC0-1.0
 License URI: https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -45,6 +45,9 @@ Codice sorgente: https://github.com/iz0bec/ga-connettore-wp (copia su https://my
 
 == Upgrade Notice ==
 
+= 1.1.1 =
+Protezione dai doppioni e dallo spam nei moduli: consigliato a tutti.
+
 = 1.1.0 =
 Nuove schede Personalizza e Guida. Si aggiorna sopra senza rifare l'abbinamento; senza personalizzazioni i moduli restano come prima (cambia solo l'etichetta «Telefono (facoltativo)» del modulo contatti, ora «Telefono»).
 
@@ -52,6 +55,9 @@ Nuove schede Personalizza e Guida. Si aggiorna sopra senza rifare l'abbinamento;
 Stesso funzionamento della 0.3.0, ora con versioni proprie: si aggiorna sopra senza rifare l'abbinamento.
 
 == Changelog ==
+
+= 1.1.1 =
+* Moduli (contatti, domanda, adesione): ricaricando la pagina dopo un invio non si rimanda più il messaggio (la pagina si ricarica da sola con la conferma, Post/Redirect/Get); ogni modulo aperto si invia una volta sola (gettone monouso, anche contro i programmi che rimandano lo stesso modulo); al massimo 5 invii all'ora per modulo da uno stesso indirizzo IP (filtro ga_limite_invii). Spiegato nella Guida.
 
 = 1.1.0 =
 * Scheda Personalizza: testi dei moduli contatti, domanda e adesione (introduzione, nota, pulsante, messaggio dopo l'invio); campi facoltativi facoltativi, obbligatori o nascosti (controllati anche dal server); colore principale, larghezza dei campi, riquadro; avvisi email alla segreteria e ricevuta a chi scrive, senza i dati inviati; organi da non mostrare e formato dell'organigramma (elenco o tabella).
