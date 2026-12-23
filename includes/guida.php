@@ -155,6 +155,7 @@ final class GA_Guida {
 		$h .= self::p( __( 'Classi CSS principali: .ga-modulo (tutti i moduli), .ga-contatti, .ga-domanda, .ga-adesione, .ga-intro, .ga-nota, .ga-avviso .ga-ok / .ga-errore, .ga-eventi, .ga-evento, .ga-annullato, .ga-organigramma, .ga-organo, .ga-ruolo, .ga-calendario, .ga-cal-elenco, .ga-scheda-evento, .ga-locandina, .ga-documenti.', 'gestione-associazione' ) );
 		$h .= '<table class="widefat striped"><tbody>';
 		foreach ( array(
+			array( '[ga_link_evento uuid="…" testo="…"]', __( 'Riquadro con data, luogo, stato e pulsante verso la pagina di un evento del calendario (lo mette l\'articolo di presentazione).', 'gestione-associazione' ) ),
 			array( "add_filter( 'ga_html', fn( \$html, \$nome, \$attributi ) => \$html, 10, 3 );", __( 'HTML di ogni modulo (anche ga_html_contatti, ga_html_eventi, …): per avvolgerlo, cambiarlo o sostituirlo.', 'gestione-associazione' ) ),
 			array( "add_filter( 'ga_testo', fn( \$testo, \$modulo, \$chiave ) => \$testo, 10, 3 );", __( 'Testi dei moduli (intro, nota, pulsante, conferma), dopo quelli della scheda Personalizza.', 'gestione-associazione' ) ),
 			array( "add_filter( 'ga_campo', fn( \$stato, \$modulo, \$campo ) => \$stato, 10, 3 );", __( 'Stato di un campo regolabile: facoltativo, obbligatorio o nascosto.', 'gestione-associazione' ) ),

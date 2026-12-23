@@ -35,6 +35,7 @@ require_once GA_DIR . 'includes/personalizza.php';
 require_once GA_DIR . 'includes/eventi.php';
 require_once GA_DIR . 'includes/moduli.php';
 require_once GA_DIR . 'includes/calendario.php';
+require_once GA_DIR . 'includes/promo.php';
 require_once GA_DIR . 'includes/cimeli.php';
 require_once GA_DIR . 'includes/amministrazione.php';
 require_once GA_DIR . 'includes/guida.php';
@@ -63,6 +64,7 @@ register_deactivation_hook( __FILE__, function () {
 
 GA_Moduli::avvia();
 GA_Calendario::avvia();
+GA_Promo::avvia();
 GA_Cimeli::avvia();
 GA_Eventi::avvia_locandina();
 GA_Amministrazione::avvia();

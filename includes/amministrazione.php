@@ -80,6 +80,7 @@ final class GA_Amministrazione {
 						'autore'        => (int) ( $_POST['autore'] ?? 0 ),
 						'slug_archivio' => sanitize_title( wp_unslash( $_POST['slug_archivio'] ?? '' ) ) ?: $prima['slug_archivio'],
 						'slug_evento'   => sanitize_title( wp_unslash( $_POST['slug_evento'] ?? '' ) ) ?: $prima['slug_evento'],
+						'promo_auto'    => ! empty( $_POST['promo_auto'] ),
 					);
 					foreach ( array( 'modo', 'slug_archivio', 'slug_evento' ) as $chiave ) {
 						if ( $nuove[ $chiave ] !== $prima[ $chiave ] ) {
@@ -192,6 +193,7 @@ final class GA_Amministrazione {
 			. '<option value="nessuno"' . selected( $opz['modo'], 'nessuno', false ) . '>' . esc_html__( 'Nessuno (solo shortcode e blocchi)', 'gestione-associazione' ) . '</option></select></td></tr>'
 			. '<tr><th>' . esc_html__( 'Indirizzi del calendario', 'gestione-associazione' ) . '</th><td>' . esc_html( home_url( '/' ) ) . '<input name="slug_archivio" value="' . esc_attr( $opz['slug_archivio'] ) . '" class="small-text">/ · ' . esc_html( home_url( '/' ) ) . '<input name="slug_evento" value="' . esc_attr( $opz['slug_evento'] ) . '" class="small-text">/…'
 			. ( 'calendario' === $opz['modo'] && get_post_type_archive_link( GA_Calendario::TIPO ) ? '<p class="description"><a href="' . esc_url( get_post_type_archive_link( GA_Calendario::TIPO ) ) . '">' . esc_html__( 'Apri il calendario', 'gestione-associazione' ) . '</a></p>' : '' ) . '</td></tr>'
+			. '<tr><th>' . esc_html__( 'Articolo di presentazione', 'gestione-associazione' ) . '</th><td><label><input type="checkbox" name="promo_auto" value="1"' . checked( ! empty( $opz['promo_auto'] ), true, false ) . '> ' . esc_html__( 'Per ogni nuovo evento del calendario crea anche un articolo del blog che lo pubblicizza', 'gestione-associazione' ) . '</label><p class="description">' . esc_html__( 'Solo con il calendario. L\'articolo ha la locandina in evidenza, il testo dell\'evento e un riquadro con data, luogo e pulsante verso la pagina dell\'evento (sempre aggiornati); la pagina dell\'evento rimanda all\'articolo. Senza la spunta si crea a richiesta: Eventi → «Crea articolo di presentazione». Stato, categoria e autore sono quelli qui sotto.', 'gestione-associazione' ) . '</p></td></tr>'
 			. '<tr><th>' . esc_html__( 'Stato', 'gestione-associazione' ) . '</th><td><select name="stato"><option value="draft"' . selected( $opz['stato'], 'draft', false ) . '>' . esc_html__( 'Bozza, da rivedere e pubblicare (consigliato)', 'gestione-associazione' ) . '</option><option value="publish"' . selected( $opz['stato'], 'publish', false ) . '>' . esc_html__( 'Pubblicato subito', 'gestione-associazione' ) . '</option></select></td></tr>'
 			. '<tr><th>' . esc_html__( 'Categoria', 'gestione-associazione' ) . '</th><td><input name="categoria" value="' . esc_attr( $opz['categoria'] ) . '" class="regular-text"></td></tr>'
 			. '<tr><th>' . esc_html__( 'Autore', 'gestione-associazione' ) . '</th><td>' . $autori . '</td></tr></table>',

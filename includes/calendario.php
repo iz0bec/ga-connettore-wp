@@ -84,6 +84,16 @@ final class GA_Calendario {
 
 	// --- sincronizzazione dal gestionale -----------------------------------------------------------
 
+	/** Pagina del calendario dell'evento (uuid), anche in bozza o nel cestino. */
+	public static function evento( string $uuid ): ?WP_Post {
+		return '' === $uuid ? null : self::evento_di( $uuid );
+	}
+
+	/** «giovedì 7 gennaio 2027, 09:00 – 13:00» */
+	public static function quando_testo( array $e ): string {
+		return self::quando( $e );
+	}
+
 	private static function evento_di( string $uuid ): ?WP_Post {
 		$trovati = get_posts( array(
 			'post_type'   => self::TIPO,
@@ -108,9 +118,35 @@ final class GA_Calendario {
 		);
 	}
 
-	private static function titolo( array $e ): string {
+	private static function titolo( array $e, int $escludi = 0 ): string {
 		$titolo = wp_strip_all_tags( (string) $e['titolo'] );
-		return $e['annullato'] ? __( 'ANNULLATO', 'gestione-associazione' ) . ' – ' . $titolo : $titolo;
+		$titolo = $e['annullato'] ? __( 'ANNULLATO', 'gestione-associazione' ) . ' – ' . $titolo : $titolo;
+		// titoli univoci, per ritrovarli: due eventi con lo stesso nome si distinguono per la data
+		return self::univoco( $titolo, $escludi, (string) $e['inizio'] );
+	}
+
+	/** Titolo non usato da altri eventi del calendario o articoli: poi la data, poi un numero. */
+	public static function univoco( string $titolo, int $escludi = 0, string $inizio = '' ): string {
+		global $wpdb;
+		$usato = function ( string $t ) use ( $wpdb, $escludi ): bool {
+			return (bool) $wpdb->get_var( $wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts} WHERE post_title = %s AND post_type IN ('post', %s) AND post_status NOT IN ('trash', 'auto-draft', 'inherit') AND ID <> %d LIMIT 1",
+				$t, self::TIPO, $escludi
+			) );
+		};
+		if ( ! $usato( $titolo ) ) {
+			return $titolo;
+		}
+		$base = $inizio ? $titolo . ' – ' . wp_date( 'j F Y', strtotime( $inizio ) ) : $titolo;
+		if ( $base !== $titolo && ! $usato( $base ) ) {
+			return $base;
+		}
+		for ( $n = 2; $n < 100; $n++ ) {
+			if ( ! $usato( "$base ($n)" ) ) {
+				return "$base ($n)";
+			}
+		}
+		return $base;
 	}
 
 	/** Crea o aggiorna gli eventi segnati «pubblica sui siti collegati». [creati, aggiornati] */
@@ -157,7 +193,7 @@ final class GA_Calendario {
 			if ( (int) get_post_meta( $post->ID, GA_Eventi::META_VERSIONE, true ) >= (int) $e['versione'] ) {
 				continue;
 			}
-			GA_Eventi::aggiorna_titolo( $post->ID, self::titolo( $e ) );
+			GA_Eventi::aggiorna_titolo( $post->ID, self::titolo( $e, $post->ID ) );
 			foreach ( self::meta( $e ) as $chiave => $valore ) {
 				update_post_meta( $post->ID, $chiave, $valore );
 			}
@@ -263,6 +299,7 @@ final class GA_Calendario {
 				. ' <a href="' . esc_url( add_query_arg( 'ga_ical', $id, home_url( '/' ) ) ) . '">iCal</a>'
 				. ' · <a href="' . esc_url( $google ) . '" target="_blank" rel="noopener">Google</a></p>';
 		}
+		$h .= GA_Promo::link_articolo( (string) $e['uuid'] );
 		$h .= '</div>';
 		$adesione = ! empty( $e['corrente'] ) && GA_Connettore::abbinato() ? GA_Moduli::blocco_adesione( $e, true ) : '';
 		if ( empty( $e['corrente'] ) && ! $e['annullato'] && strtotime( (string) $e['inizio'] ) < time() ) {

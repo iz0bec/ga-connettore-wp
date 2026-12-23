@@ -17,6 +17,24 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+### Aggiunto
+
+- **Articolo di presentazione dell'evento** (modalità calendario): un articolo del blog che pubblicizza
+  l'evento, con la locandina in evidenza (allineata alla locandina del gestionale), il testo dell'evento
+  e il riquadro `[ga_link_evento uuid="…"]` con data, luogo, stato (anche «annullato») e pulsante verso la
+  pagina dell'evento, sempre aggiornati; la pagina dell'evento rimanda all'articolo quando è pubblicato.
+  Si crea a richiesta (azione «Crea articolo di presentazione» nell'elenco Eventi e riquadro nella pagina
+  dell'evento) o da solo per ogni nuovo evento (opzione `promo_auto` nella scheda Collegamento); stato,
+  categoria e autore come gli articoli degli eventi. Mai ricreato se il redattore lo cancella (registro
+  `ga_promo_creati`), testo mai toccato dopo la creazione. Etichetta «Presentazione evento» negli elenchi.
+  Agganci `ga_promo_creato` e `ga_titolo_promo`.
+
+### Modificato
+
+- **Titoli univoci**: la pagina di un evento con lo stesso titolo di un altro evento o articolo prende
+  la data («Titolo – 7 gennaio 2027», poi un numero); l'articolo di presentazione ha sempre la data e, se
+  occupato, «– presentazione». Vale anche per gli articoli della modalità «Articoli».
+
 ## [1.2.2] - 2026-12-23
 
 ### Corretto

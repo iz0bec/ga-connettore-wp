@@ -170,7 +170,8 @@ final class GA_Personalizza {
 		$regole  = '.ga-modulo input[type="text"],.ga-modulo input[type="email"],.ga-modulo input[type="tel"],.ga-modulo input[type="date"],.ga-modulo input[type="number"],.ga-modulo textarea{max-width:' . $largo . 'em}';
 		if ( $colore ) {
 			$regole .= '.ga-modulo button[type="submit"]{background:' . $colore . ';border-color:' . $colore . ';color:#fff}'
-				. '.ga-scheda-evento,.ga-avviso.ga-ok{border-color:' . $colore . '}'
+				. '.ga-scheda-evento,.ga-link-evento,.ga-avviso.ga-ok{border-color:' . $colore . '}'
+				. '.ga-pulsante{background:' . $colore . ';color:#fff}'
 				. '.ga-cal-viste .ga-attiva{text-decoration-color:' . $colore . '}';
 		}
 		// locandina degli eventi: mai più larga di così, qualunque sia la dimensione dell'immagine;

@@ -268,6 +268,7 @@ final class GA_Eventi {
 			'autore'        => 0,
 			'slug_archivio' => $tec ? 'calendario' : 'eventi',
 			'slug_evento'   => $tec ? 'appuntamento' : 'evento',
+			'promo_auto'    => false,
 		) );
 		if ( empty( $opz['modo'] ) ) {  // dalla 0.2.0: calendario proprio, articoli o nessuno
 			$opz['modo'] = $opz['attivi'] ? 'calendario' : 'nessuno';
@@ -286,11 +287,12 @@ final class GA_Eventi {
 		return $trovati ? $trovati[0] : null;
 	}
 
-	private static function titolo( array $e ): string {
+	private static function titolo( array $e, int $escludi = 0 ): string {
 		$quando = wp_date( 'j F Y', strtotime( $e['inizio'] ) );
 		// testo semplice: con «Aggiorna ora» l'amministratore ha unfiltered_html e kses non filtra
 		$titolo = wp_strip_all_tags( (string) $e['titolo'] ) . ' – ' . $quando;
-		return $e['annullato'] ? __( 'ANNULLATO', 'gestione-associazione' ) . ' – ' . $titolo : $titolo;
+		$titolo = $e['annullato'] ? __( 'ANNULLATO', 'gestione-associazione' ) . ' – ' . $titolo : $titolo;
+		return GA_Calendario::univoco( $titolo, $escludi );  // già con la data: poi un numero
 	}
 
 	/**
@@ -308,7 +310,9 @@ final class GA_Eventi {
 				return array( 0, 0 );
 			}
 			try {
-				return GA_Calendario::sincronizza( $opz );
+				$esito = GA_Calendario::sincronizza( $opz );
+				GA_Promo::sincronizza();  // articoli di presentazione (automatici) e loro immagine
+				return $esito;
 			} finally {
 				GA_Connettore::sblocca( 'articoli' );
 			}
@@ -371,7 +375,7 @@ final class GA_Eventi {
 			if ( (int) get_post_meta( $articolo->ID, self::META_VERSIONE, true ) >= (int) $e['versione'] ) {
 				continue;
 			}
-			self::aggiorna_titolo( $articolo->ID, self::titolo( $e ) );
+			self::aggiorna_titolo( $articolo->ID, self::titolo( $e, $articolo->ID ) );
 			update_post_meta( $articolo->ID, self::META_VERSIONE, (int) $e['versione'] );
 			$aggiornati++;
 		}
