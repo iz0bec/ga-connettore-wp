@@ -27,6 +27,7 @@ final class GA_Personalizza {
 			'contatti' => array(
 				'telefono' => __( 'Telefono', 'gestione-associazione' ),
 				'oggetto'  => __( 'Oggetto', 'gestione-associazione' ),
+				'privacy'  => __( 'Presa visione dell\'informativa', 'gestione-associazione' ),
 			),
 			'domanda'  => array(
 				'email'             => __( 'Email', 'gestione-associazione' ),
@@ -40,8 +41,31 @@ final class GA_Personalizza {
 				'email'    => __( 'Email', 'gestione-associazione' ),
 				'telefono' => __( 'Telefono', 'gestione-associazione' ),
 				'note'     => __( 'Note', 'gestione-associazione' ),
+				'privacy'  => __( 'Presa visione dell\'informativa', 'gestione-associazione' ),
 			),
 		);
+	}
+
+	/** Stato di partenza dei campi (se l'amministratore non ha scelto): l'informativa è obbligatoria. */
+	public static function stato_predefinito( string $campo ): string {
+		return 'privacy' === $campo ? 'obbligatorio' : 'facoltativo';
+	}
+
+	/** Stati ammessi per un campo: una casella di consenso o di presa visione non è «facoltativa» o «obbligatoria» a caso. */
+	public static function stati_ammessi( string $campo ): array {
+		if ( 'consenso_immagini' === $campo ) {
+			return array( 'facoltativo', 'nascosto' );  // un consenso non si può imporre
+		}
+		if ( 'privacy' === $campo ) {
+			return array( 'obbligatorio', 'nascosto' );
+		}
+		return self::STATI;
+	}
+
+	/** Indirizzo dell'informativa: quello scelto in Personalizza o la pagina privacy di WordPress. */
+	public static function informativa(): string {
+		$scelto = (string) ( self::opzioni()['privacy']['informativa'] ?? '' );
+		return '' !== $scelto ? $scelto : (string) get_privacy_policy_url();
 	}
 
 	/** Testi regolabili: chiave => etichetta per l'amministrazione. Vuoto = testo predefinito. */
@@ -92,6 +116,7 @@ final class GA_Personalizza {
 			'aspetto'      => wp_parse_args( is_array( $o['aspetto'] ?? null ) ? $o['aspetto'] : array(), array( 'colore' => '', 'larghezza' => 36, 'riquadro' => false ) ),
 			'avvisi'       => wp_parse_args( is_array( $o['avvisi'] ?? null ) ? $o['avvisi'] : array(), array( 'destinatari' => '', 'moduli' => array(), 'ricevuta' => false, 'testo_ricevuta' => '' ) ),
 			'organigramma' => wp_parse_args( is_array( $o['organigramma'] ?? null ) ? $o['organigramma'] : array(), array( 'nascosti' => array(), 'formato' => 'elenco' ) ),
+			'privacy'      => wp_parse_args( is_array( $o['privacy'] ?? null ) ? $o['privacy'] : array(), array( 'informativa' => '' ) ),
 		);
 	}
 
@@ -104,9 +129,9 @@ final class GA_Personalizza {
 
 	/** «facoltativo», «obbligatorio» o «nascosto»; filtro `ga_campo` per il codice. */
 	public static function stato_campo( string $modulo, string $campo ): string {
-		$stato = (string) ( self::opzioni()['campi'][ $modulo ][ $campo ] ?? 'facoltativo' );
+		$stato = (string) ( self::opzioni()['campi'][ $modulo ][ $campo ] ?? self::stato_predefinito( $campo ) );
 		$stato = (string) apply_filters( 'ga_campo', $stato, $modulo, $campo );
-		return in_array( $stato, self::STATI, true ) ? $stato : 'facoltativo';
+		return in_array( $stato, self::stati_ammessi( $campo ), true ) ? $stato : self::stato_predefinito( $campo );
 	}
 
 	/** Testo libero dell'amministratore: paragrafi con i soli tag ammessi negli articoli. */
@@ -195,11 +220,8 @@ final class GA_Personalizza {
 		$campi = array();
 		foreach ( self::campi_regolabili() as $modulo => $elenco ) {
 			foreach ( array_keys( $elenco ) as $campo ) {
-				$stato = sanitize_key( wp_unslash( $post['campi'][ $modulo ][ $campo ] ?? 'facoltativo' ) );
-				if ( 'consenso_immagini' === $campo && 'obbligatorio' === $stato ) {
-					$stato = 'facoltativo';  // un consenso non si può imporre
-				}
-				$campi[ $modulo ][ $campo ] = in_array( $stato, self::STATI, true ) ? $stato : 'facoltativo';
+				$stato = sanitize_key( wp_unslash( $post['campi'][ $modulo ][ $campo ] ?? self::stato_predefinito( $campo ) ) );
+				$campi[ $modulo ][ $campo ] = in_array( $stato, self::stati_ammessi( $campo ), true ) ? $stato : self::stato_predefinito( $campo );
 			}
 		}
 		$moduli = array_values( array_intersect( array_keys( self::nomi_moduli() ), array_map( 'sanitize_key', (array) wp_unslash( $post['avvisi_moduli'] ?? array() ) ) ) );
@@ -218,6 +240,9 @@ final class GA_Personalizza {
 				'moduli'         => $moduli,
 				'ricevuta'       => ! empty( $post['ricevuta'] ),
 				'testo_ricevuta' => mb_substr( sanitize_textarea_field( wp_unslash( $post['testo_ricevuta'] ?? '' ) ), 0, 2000 ),
+			),
+			'privacy'      => array(
+				'informativa' => esc_url_raw( trim( (string) wp_unslash( $post['informativa'] ?? '' ) ), array( 'http', 'https' ) ),
 			),
 			'organigramma' => array(
 				'nascosti' => $nascosti,

@@ -26,6 +26,8 @@ function sanitize_email( $s ) { return trim( (string) $s ); }
 function is_email( $s ) { return (bool) filter_var( $s, FILTER_VALIDATE_EMAIL ); }
 function sanitize_hex_color( $s ) { return preg_match( '/^#([A-Fa-f0-9]{3}){1,2}$/', (string) $s ) ? $s : null; }
 function wp_kses_post( $s ) { return preg_replace( '#<(script|style)[^>]*>.*?</\1>#is', '', (string) $s ); }
+function esc_url_raw( $s, $p = null ) { return preg_match( '#^https?://#', (string) $s ) ? $s : ''; }
+function get_privacy_policy_url() { return 'https://sito.example/privacy-policy/'; }
 function apply_filters( $n, $v, ...$a ) { foreach ( $GLOBALS['filtri'][ $n ] ?? array() as $f ) { $v = $f( $v, ...$a ); } return $v; }
 
 require __DIR__ . '/../includes/personalizza.php';
@@ -42,6 +44,8 @@ function controlla( string $nome, bool $esito ): void {
 // senza nulla salvato: predefiniti
 controlla( 'pulsante predefinito', GA_Personalizza::testo( 'contatti', 'pulsante' ) === 'Invia' );
 controlla( 'campo facoltativo di base', GA_Personalizza::stato_campo( 'domanda', 'email' ) === 'facoltativo' );
+controlla( 'informativa obbligatoria di base', GA_Personalizza::stato_campo( 'contatti', 'privacy' ) === 'obbligatorio' );
+controlla( 'informativa: pagina privacy di WordPress', GA_Personalizza::informativa() === 'https://sito.example/privacy-policy/' );
 controlla( 'CSS senza colore', ! str_contains( GA_Personalizza::css(), 'background' ) );
 
 GA_Personalizza::salva( array(
@@ -53,6 +57,7 @@ GA_Personalizza::salva( array(
 	'avvisi_moduli'   => array( 'domanda', 'falso' ),
 	'organi_nascosti' => array( 'Collegio <b>dei</b> revisori', '' ),
 	'organi_formato'  => 'griglia',
+	'informativa'     => 'javascript:alert(1)',
 ) );
 $o = GA_Personalizza::opzioni();
 controlla( 'niente script nei testi', ! str_contains( $o['testi']['contatti']['intro'], 'script' ) && str_contains( $o['testi']['contatti']['intro'], '<b>a</b>' ) );
@@ -67,6 +72,8 @@ controlla( 'indirizzi validi e unici', $o['avvisi']['destinatari'] === 'a@exampl
 controlla( 'solo moduli veri', $o['avvisi']['moduli'] === array( 'domanda' ) );
 controlla( 'organi ripuliti', $o['organigramma']['nascosti'] === array( 'Collegio dei revisori' ) );
 controlla( 'formato sconosciuto → elenco', 'elenco' === $o['organigramma']['formato'] );
+controlla( 'informativa non valida scartata', GA_Personalizza::informativa() === 'https://sito.example/privacy-policy/' );
+controlla( 'informativa non salvata nel form → resta obbligatoria', GA_Personalizza::stato_campo( 'adesione', 'privacy' ) === 'obbligatorio' );
 controlla( 'testo scelto usato', GA_Personalizza::testo( 'contatti', 'pulsante' ) === 'Manda' );
 controlla( 'conferma vuota → predefinita', GA_Personalizza::testo( 'contatti', 'conferma' ) === 'Messaggio inviato. Grazie!' );
 controlla( 'telefono obbligatorio', GA_Personalizza::stato_campo( 'contatti', 'telefono' ) === 'obbligatorio' );
@@ -78,6 +85,13 @@ controlla( 'filtro ga_campo', GA_Personalizza::stato_campo( 'contatti', 'oggetto
 controlla( 'filtro ga_testo', GA_Personalizza::testo( 'contatti', 'pulsante' ) === 'MANDA' );
 $GLOBALS['filtri']['ga_campo'][] = fn() => 'inventato';
 controlla( 'stato dal filtro controllato', GA_Personalizza::stato_campo( 'contatti', 'telefono' ) === 'facoltativo' );
+
+$GLOBALS["filtri"] = array();
+// informativa: mai «facoltativa», si può nascondere; indirizzo scelto
+GA_Personalizza::salva( array( 'campi' => array( 'contatti' => array( 'privacy' => 'facoltativo' ), 'adesione' => array( 'privacy' => 'nascosto' ) ), 'informativa' => 'https://altro.example/privacy' ) );
+controlla( 'informativa facoltativa → obbligatoria', GA_Personalizza::stato_campo( 'contatti', 'privacy' ) === 'obbligatorio' );
+controlla( 'informativa nascosta', GA_Personalizza::stato_campo( 'adesione', 'privacy' ) === 'nascosto' );
+controlla( 'informativa scelta', GA_Personalizza::informativa() === 'https://altro.example/privacy' );
 
 // colore valido nel CSS
 GA_Personalizza::salva( array( 'colore' => '#1e5aa8', 'larghezza' => '40', 'riquadro' => '1' ) );

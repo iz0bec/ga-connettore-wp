@@ -107,7 +107,7 @@ final class GA_Moduli {
 	/** Applica gli stati dei campi regolabili ai dati: toglie i nascosti, controlla gli obbligatori. */
 	private static function applica_campi( string $modulo, array $dati ): ?string {
 		foreach ( array_keys( GA_Personalizza::campi_regolabili()[ $modulo ] ?? array() ) as $campo ) {
-			if ( 'consenso_immagini' === $campo ) {
+			if ( 'consenso_immagini' === $campo || 'privacy' === $campo ) {
 				continue;
 			}
 			list( $valore, $errore ) = self::regolabile( $modulo, $campo, (string) ( $dati[ $campo ] ?? '' ) );
@@ -117,6 +117,26 @@ final class GA_Moduli {
 			$dati[ $campo ] = $valore;
 		}
 		return null;
+	}
+
+	/** Presa visione dell'informativa (contatti, adesione): solo controllata qui, non va al gestionale. */
+	private static function controlla_privacy( string $modulo ): ?string {
+		if ( 'obbligatorio' === GA_Personalizza::stato_campo( $modulo, 'privacy' ) && empty( $_POST['ga_privacy'] ) ) {
+			return __( 'Per inviare occorre dichiarare di aver letto l\'informativa sulla privacy.', 'gestione-associazione' );
+		}
+		return null;
+	}
+
+	/** Casella dell'informativa, con il collegamento alla pagina (se c'è). */
+	private static function casella_privacy( string $modulo ): string {
+		if ( 'nascosto' === GA_Personalizza::stato_campo( $modulo, 'privacy' ) ) {
+			return '';
+		}
+		$url   = GA_Personalizza::informativa();
+		$testo = esc_html__( 'l\'informativa sulla privacy', 'gestione-associazione' );
+		$testo = '' !== $url ? '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . $testo . '</a>' : $testo;
+		return '<p class="ga-privacy"><label><input type="checkbox" name="ga_privacy" value="1" required' . checked( ! empty( $_POST['ga_privacy'] ), true, false ) . '> '
+			. sprintf( esc_html__( 'Ho letto %s *', 'gestione-associazione' ), $testo ) . '</label></p>';
 	}
 
 	private static function valore( string $nome ): string {
@@ -303,7 +323,7 @@ final class GA_Moduli {
 		if ( '' === $dati['nome'] || '' === $dati['email'] || '' === $dati['testo'] ) {
 			return array( 'errore' => __( 'Nome, email e messaggio sono obbligatori.', 'gestione-associazione' ) );
 		}
-		$errore = self::applica_campi( 'contatti', $dati );
+		$errore = self::applica_campi( 'contatti', $dati ) ?? self::controlla_privacy( 'contatti' );
 		if ( $errore ) {
 			return array( 'errore' => $errore );
 		}
@@ -332,12 +352,12 @@ final class GA_Moduli {
 		if ( empty( $dati['cognome'] ) ) {
 			return array( 'errore' => __( 'Il cognome è obbligatorio.', 'gestione-associazione' ), 'evento' => $evento );
 		}
-		$errore = self::applica_campi( 'adesione', $dati );
+		$errore = self::applica_campi( 'adesione', $dati ) ?? self::controlla_privacy( 'adesione' );
 		if ( $errore ) {
 			return array( 'errore' => $errore, 'evento' => $evento );
 		}
 		foreach ( array_keys( GA_Personalizza::campi_regolabili()['adesione'] ) as $campo ) {
-			if ( 'nascosto' === GA_Personalizza::stato_campo( 'adesione', $campo ) ) {
+			if ( 'privacy' !== $campo && 'nascosto' === GA_Personalizza::stato_campo( 'adesione', $campo ) ) {
 				unset( $dati[ $campo ] );
 			}
 		}
@@ -411,6 +431,7 @@ final class GA_Moduli {
 			return self::avviso( 'domanda' );
 		}
 		$statuto     = $a['statuto'] ? '<a href="' . esc_url( $a['statuto'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'lo statuto', 'gestione-associazione' ) . '</a>' : esc_html__( 'lo statuto', 'gestione-associazione' );
+		$a['informativa'] = '' !== $a['informativa'] ? $a['informativa'] : GA_Personalizza::informativa();  // pagina privacy del sito se non indicata
 		$informativa = $a['informativa'] ? '<a href="' . esc_url( $a['informativa'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'l\'informativa', 'gestione-associazione' ) . '</a>' : esc_html__( 'l\'informativa', 'gestione-associazione' );
 		$h  = self::avviso( 'domanda' ) . self::intro( 'domanda' ) . self::inizio_modulo( 'domanda', 'ga-domanda' );
 		$h .= '<input type="hidden" name="ga_sezione" value="' . esc_attr( $a['sezione'] ) . '"><input type="hidden" name="ga_tipologia" value="' . esc_attr( $a['tipologia'] ) . '">';
@@ -455,7 +476,7 @@ final class GA_Moduli {
 		$h .= self::input_regolabile( 'contatti', 'telefono', __( 'Telefono', 'gestione-associazione' ), 'tel', 'maxlength="30" autocomplete="tel"' );
 		$h .= self::input_regolabile( 'contatti', 'oggetto', __( 'Oggetto', 'gestione-associazione' ), 'text', 'maxlength="200"' );
 		$h .= '<p><label for="ga-testo">' . esc_html__( 'Messaggio', 'gestione-associazione' ) . ' *</label><textarea id="ga-testo" name="testo" rows="6" maxlength="10000" required>' . esc_textarea( self::campo( 'testo', 10000 ) ) . '</textarea></p>';
-		return $h . self::fine_modulo( 'contatti' );
+		return $h . self::casella_privacy( 'contatti' ) . self::fine_modulo( 'contatti' );
 	}
 
 	private static function data( ?string $iso, string $formato = 'j F Y, H:i' ): string {
@@ -518,6 +539,7 @@ final class GA_Moduli {
 					$h .= self::input( 'accompagnatori', __( 'Accompagnatori', 'gestione-associazione' ), 'number', false, 'min="0" max="' . (int) $e['accompagnatori_max'] . '"' );
 				}
 				$h .= self::input_regolabile( 'adesione', 'note', __( 'Note', 'gestione-associazione' ), 'text', 'maxlength="255"' );
+				$h .= self::casella_privacy( 'adesione' );
 				$h .= self::fine_modulo( 'adesione' ) . '</details>';
 			}
 		} elseif ( ! $e['annullato'] ) {

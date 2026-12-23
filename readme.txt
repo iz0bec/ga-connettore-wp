@@ -4,7 +4,7 @@ Tags: associazione, iscrizione, eventi, terzo settore, calendario
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: CC0-1.0
 License URI: https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -45,6 +45,9 @@ Codice sorgente: https://github.com/iz0bec/ga-connettore-wp (copia su https://my
 
 == Upgrade Notice ==
 
+= 1.1.2 =
+Moduli contatti e adesione: casella obbligatoria «Ho letto l'informativa sulla privacy».
+
 = 1.1.1 =
 Protezione dai doppioni e dallo spam nei moduli: consigliato a tutti.
 
@@ -55,6 +58,9 @@ Nuove schede Personalizza e Guida. Si aggiorna sopra senza rifare l'abbinamento;
 Stesso funzionamento della 0.3.0, ora con versioni proprie: si aggiorna sopra senza rifare l'abbinamento.
 
 == Changelog ==
+
+= 1.1.2 =
+* Moduli contatti e adesione: casella «Ho letto l'informativa sulla privacy», obbligatoria e controllata anche dal server, collegata alla pagina privacy di WordPress o all'indirizzo scelto in Personalizza → Privacy; si può nascondere (mai renderla facoltativa). La domanda di iscrizione usa la stessa informativa se lo shortcode non ne indica un'altra.
 
 = 1.1.1 =
 * Moduli (contatti, domanda, adesione): ricaricando la pagina dopo un invio non si rimanda più il messaggio (la pagina si ricarica da sola con la conferma, Post/Redirect/Get); ogni modulo aperto si invia una volta sola (gettone monouso, anche contro i programmi che rimandano lo stesso modulo); al massimo 5 invii all'ora per modulo da uno stesso indirizzo IP (filtro ga_limite_invii). Spiegato nella Guida.

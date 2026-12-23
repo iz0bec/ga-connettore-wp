@@ -17,6 +17,16 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.1.2] - 2026-12-23
+
+### Aggiunto
+
+- Moduli **contatti** e **adesione**: casella «Ho letto l'informativa sulla privacy» (campo `ga_privacy`),
+  obbligatoria di base e controllata anche dal server; non va al gestionale. Collegata alla pagina privacy
+  di WordPress (*Impostazioni → Privacy*) o all'indirizzo scelto in *Personalizza → Privacy*; in Personalizza
+  si può solo nascondere (stati ammessi per campo: `GA_Personalizza::stati_ammessi`).
+- Domanda di iscrizione: senza `informativa="…"` nello shortcode collega la stessa informativa.
+
 ## [1.1.1] - 2026-12-23
 
 ### Corretto

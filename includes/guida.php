@@ -131,6 +131,7 @@ final class GA_Guida {
 		$h .= self::p( __( 'Data, luogo, posti e adesioni restano sempre quelli del gestionale; testo e foto aggiunti sul sito non vengono toccati. Un evento annullato resta visibile con «ANNULLATO» e non viene mai cancellato.', 'gestione-associazione' ) );
 
 		$h .= '<h2>' . esc_html__( 'Riservatezza', 'gestione-associazione' ) . '</h2>';
+		$h .= self::p( __( 'I moduli contatti e adesione chiedono di dichiarare di aver letto l\'informativa sulla privacy (casella obbligatoria, collegata alla pagina privacy di WordPress o all\'indirizzo scelto in Personalizza); la domanda di iscrizione chiede anche il consenso al trattamento. La casella si può nascondere in Personalizza se l\'informativa è già mostrata in altro modo.', 'gestione-associazione' ) );
 		$h .= self::p( __( 'I dati scritti nei moduli partono subito cifrati verso il gestionale: il sito non li conserva e non li può leggere. Se il gestionale non risponde, l\'invio resta in coda cifrato e riparte da solo. Gli avvisi via email dicono solo che è arrivato qualcosa, senza i dati. Le pagine mostrano solo ciò che il gestionale rende pubblico (cariche, eventi, cimeli pubblicati).', 'gestione-associazione' ) );
 
 		$h .= '<h2>' . esc_html__( 'Problemi frequenti', 'gestione-associazione' ) . '</h2><dl class="ga-faq">';

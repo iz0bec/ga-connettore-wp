@@ -276,11 +276,11 @@ final class GA_Amministrazione {
 			}
 			$righe = '';
 			foreach ( $campi_reg[ $modulo ] as $campo => $etichetta ) {
-				$attuale = $o['campi'][ $modulo ][ $campo ] ?? 'facoltativo';
+				$attuale = GA_Personalizza::stato_campo( $modulo, $campo );
 				$righe  .= '<label class="ga-campo-stato">' . esc_html( $etichetta ) . ' <select name="campi[' . esc_attr( $modulo ) . '][' . esc_attr( $campo ) . ']">';
 				foreach ( $stati as $stato => $nome_stato ) {
-					if ( 'consenso_immagini' === $campo && 'obbligatorio' === $stato ) {
-						continue;  // un consenso non si può imporre
+					if ( ! in_array( $stato, GA_Personalizza::stati_ammessi( $campo ), true ) ) {
+						continue;
 					}
 					$righe .= '<option value="' . esc_attr( $stato ) . '"' . selected( $attuale, $stato, false ) . '>' . esc_html( $nome_stato ) . '</option>';
 				}
@@ -299,6 +299,8 @@ final class GA_Amministrazione {
 		$h .= '<tr><th><label for="ga-colore">' . esc_html__( 'Colore principale', 'gestione-associazione' ) . '</label></th><td><input id="ga-colore" name="colore" value="' . esc_attr( $a['colore'] ) . '" placeholder="#1e5aa8" pattern="#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?" class="small-text"> <span class="description">' . esc_html__( 'Codice esadecimale (es. #1e5aa8); vuoto = quello del tema. Il testo dei pulsanti diventa bianco: scegliete un colore scuro.', 'gestione-associazione' ) . '</span></td></tr>';
 		$h .= '<tr><th><label for="ga-larghezza">' . esc_html__( 'Larghezza dei campi', 'gestione-associazione' ) . '</label></th><td><input id="ga-larghezza" type="number" min="20" max="80" name="larghezza" value="' . (int) $a['larghezza'] . '" class="small-text"> em</td></tr>';
 		$h .= '<tr><th>' . esc_html__( 'Riquadro', 'gestione-associazione' ) . '</th><td><label><input type="checkbox" name="riquadro" value="1"' . checked( ! empty( $a['riquadro'] ), true, false ) . '> ' . esc_html__( 'Incornicia i moduli con un bordo leggero', 'gestione-associazione' ) . '</label></td></tr></table>';
+
+		$h .= '<h2>' . esc_html__( 'Privacy', 'gestione-associazione' ) . '</h2><table class="form-table"><tr><th><label for="ga-informativa">' . esc_html__( 'Indirizzo dell\'informativa', 'gestione-associazione' ) . '</label></th><td><input id="ga-informativa" type="url" class="large-text" name="informativa" value="' . esc_attr( $o['privacy']['informativa'] ) . '" placeholder="' . esc_attr( (string) get_privacy_policy_url() ) . '"><p class="description">' . esc_html__( 'Collegata alla casella «Ho letto l\'informativa sulla privacy» dei moduli contatti e adesione e alla domanda di iscrizione (se lo shortcode non ne indica un\'altra). Vuoto = la pagina privacy di WordPress (Impostazioni → Privacy).', 'gestione-associazione' ) . '</p></td></tr></table>';
 
 		$av = $o['avvisi'];
 		$h .= '<h2>' . esc_html__( 'Avvisi via email', 'gestione-associazione' ) . '</h2><p>' . esc_html__( 'Le email partono dal sito (come quelle di WordPress) e non contengono i dati inviati: quelli restano solo nel gestionale, per riservatezza.', 'gestione-associazione' ) . '</p><table class="form-table">';
