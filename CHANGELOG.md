@@ -17,6 +17,8 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.2.0] - 2026-12-23
+
 ### Aggiunto
 
 - **Locandina e documenti degli eventi** (con il gestionale 1.21): il sito copia in
