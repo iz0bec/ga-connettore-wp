@@ -110,9 +110,7 @@ final class GA_Promo {
 		}
 		$registro[ $uuid ] = (int) $id;
 		update_option( self::CREATI, $registro, false );
-		if ( ! empty( $e['materiali'] ) ) {
-			GA_Eventi::immagine_in_evidenza( (int) $id, $e );
-		}
+		self::stessa_immagine( (int) $id, $evento_id, $e );
 		do_action( 'ga_promo_creato', (int) $id, $evento_id );
 		return (int) $id;
 	}
@@ -130,6 +128,22 @@ final class GA_Promo {
 			$scelto = GA_Calendario::univoco( $titolo . ' – ' . __( 'presentazione', 'gestione-associazione' ) );
 		}
 		return (string) apply_filters( 'ga_titolo_promo', $scelto, $evento->ID, $e );
+	}
+
+	/**
+	 * L'articolo ha la stessa immagine in evidenza della pagina dell'evento: la locandina (una
+	 * copia propria, che segue la locandina del gestionale) o l'immagine scelta dal redattore.
+	 */
+	private static function stessa_immagine( int $articolo_id, int $evento_id, array $e ): void {
+		if ( GA_Eventi::miniatura( $articolo_id ) ) {
+			return;
+		}
+		$scelta = GA_Eventi::miniatura( $evento_id );
+		if ( $scelta && ! GA_Eventi::locandina_in_evidenza( $evento_id ) ) {
+			set_post_thumbnail( $articolo_id, $scelta );  // immagine del redattore: la stessa
+			return;
+		}
+		GA_Eventi::immagine_in_evidenza( $articolo_id, $e );
 	}
 
 	/** Negli elenchi dell'amministrazione: quale articolo presenta un evento. */
@@ -154,7 +168,12 @@ final class GA_Promo {
 			}
 			$articolo = self::articolo_di( $e['uuid'] );
 			if ( $articolo && 'trash' !== $articolo->post_status ) {
-				GA_Eventi::immagine_in_evidenza( $articolo->ID, $e );
+				$evento = GA_Calendario::evento( $e['uuid'] );
+				if ( ! GA_Eventi::miniatura( $articolo->ID ) && $evento ) {
+					self::stessa_immagine( $articolo->ID, $evento->ID, $e );  // anche se mancava
+				} else {
+					GA_Eventi::immagine_in_evidenza( $articolo->ID, $e );
+				}
 				continue;
 			}
 			if ( ! self::attivo_auto() || isset( $registro[ $e['uuid'] ] ) ) {

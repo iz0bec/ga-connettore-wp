@@ -17,6 +17,16 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.3.1] - 2026-12-23
+
+### Corretto
+
+- L'articolo di presentazione ha la stessa immagine in evidenza della pagina dell'evento: la locandina
+  o, se il redattore ne ha scelta un'altra per la pagina, quella. Un articolo già creato senza immagine
+  la prende al prossimo aggiornamento. L'immagine in evidenza si legge dal post e non più con
+  `get_post_thumbnail_id()`, che temi e snippet filtrano per mostrare un'immagine predefinita (che
+  veniva scambiata per una scelta del redattore).
+
 ## [1.3.0] - 2026-12-23
 
 ### Aggiunto

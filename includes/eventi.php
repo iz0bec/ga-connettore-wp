@@ -191,7 +191,7 @@ final class GA_Eventi {
 	 * libreria dei media). Un'immagine scelta dal redattore non si tocca; la nostra segue la locandina.
 	 */
 	public static function immagine_in_evidenza( int $post_id, array $e ): void {
-		$attuale = (int) get_post_thumbnail_id( $post_id );
+		$attuale = self::miniatura( $post_id );
 		$nostra  = $attuale ? (string) get_post_meta( $attuale, '_ga_materiale', true ) : '';
 		if ( $attuale && '' === $nostra ) {
 			return;  // scelta dal redattore
@@ -251,9 +251,17 @@ final class GA_Eventi {
 		}, 10, 2 );
 	}
 
+	/**
+	 * Immagine in evidenza salvata nel post. Non get_post_thumbnail_id(): temi e snippet la
+	 * filtrano per mostrare un'immagine predefinita, che non è una scelta del redattore.
+	 */
+	public static function miniatura( int $post_id ): int {
+		return (int) get_post_meta( $post_id, '_thumbnail_id', true );
+	}
+
 	/** True se l'immagine in evidenza del post è già la locandina (per non mostrarla due volte). */
 	public static function locandina_in_evidenza( int $post_id ): bool {
-		$t = (int) get_post_thumbnail_id( $post_id );
+		$t = self::miniatura( $post_id );
 		return $t && '' !== (string) get_post_meta( $t, '_ga_materiale', true );
 	}
 

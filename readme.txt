@@ -4,7 +4,7 @@ Tags: associazione, iscrizione, eventi, terzo settore, calendario
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: CC0-1.0
 License URI: https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -45,6 +45,9 @@ Codice sorgente: https://github.com/iz0bec/ga-connettore-wp (copia su https://my
 
 == Upgrade Notice ==
 
+= 1.3.1 =
+L'articolo di presentazione prende la stessa immagine in evidenza dell'evento.
+
 = 1.3.0 =
 Articolo di presentazione degli eventi e titoli univoci.
 
@@ -73,6 +76,9 @@ Nuove schede Personalizza e Guida. Si aggiorna sopra senza rifare l'abbinamento;
 Stesso funzionamento della 0.3.0, ora con versioni proprie: si aggiorna sopra senza rifare l'abbinamento.
 
 == Changelog ==
+
+= 1.3.1 =
+* L'articolo di presentazione ha la stessa immagine in evidenza della pagina dell'evento (anche con temi che mostrano un'immagine predefinita).
 
 = 1.3.0 =
 * Articolo di presentazione dell'evento (calendario): a richiesta o automatico, con locandina, testo e riquadro sempre aggiornato verso la pagina dell'evento, che rimanda all'articolo.
