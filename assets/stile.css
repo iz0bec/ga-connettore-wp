@@ -70,3 +70,8 @@ table.ga-cal-mese td { height: 5.5em; font-size: .85em; }
 .ga-foto-cimelio.alignleft { float: left; margin-right: 1.5em; max-width: 45%; }
 .ga-foto-cimelio.alignright { float: right; margin-left: 1.5em; max-width: 45%; }
 .ga-foto-cimelio.aligncenter { margin-left: auto; margin-right: auto; text-align: center; }
+
+.ga-locandina { margin: 1em 0; }
+.ga-locandina img { max-width: 100%; height: auto; display: block; }
+.ga-documenti { margin: 1em 0; }
+.ga-documenti ul { margin: .3em 0 0 1.2em; }

@@ -49,7 +49,8 @@ final class GA_Eventi {
 				$eventi[] = array_intersect_key( $e, array_flip( array(
 					'uuid', 'versione', 'titolo', 'tipo', 'inizio', 'fine', 'luogo', 'descrizione', 'quota', 'posti',
 					'posti_liberi', 'accompagnatori_max', 'adesioni_aperte', 'chiusura_adesioni', 'pubblico', 'sito', 'annullato',
-				) ) ) + array( 'sito' => false, 'posti_liberi' => null, 'accompagnatori_max' => 0, 'luogo' => '', 'descrizione' => '', 'quota' => '' );
+					'materiali',
+				) ) ) + array( 'materiali' => array(), 'sito' => false, 'posti_liberi' => null, 'accompagnatori_max' => 0, 'luogo' => '', 'descrizione' => '', 'quota' => '' );
 			}
 			if ( empty( $pagina['successivo'] ) ) {
 				break;
@@ -57,6 +58,10 @@ final class GA_Eventi {
 			$query['cursore'] = $pagina['successivo'];
 		}
 		usort( $eventi, fn( $a, $b ) => strcmp( $a['inizio'], $b['inizio'] ) );
+		foreach ( $eventi as $i => $e ) {
+			$eventi[ $i ]['materiali'] = self::materiali_validi( $e['materiali'] );
+		}
+		self::scarica_materiali( $eventi );
 		update_option( self::CACHE, array( 'eventi' => $eventi, 'letto_il' => time() ), false );
 		try {
 			$organi = GA_Connettore::leggi( '/organigramma' );
@@ -70,6 +75,162 @@ final class GA_Eventi {
 			// catalogo dei cimeli non raggiungibile ora: resta quello di prima
 		}
 		return $eventi;
+	}
+
+	// --- locandina e documenti (copiati in uploads/gestione-associazione/eventi) ------------------
+
+	const MATERIALI_PER_GIRO = 20;
+	const ID_MATERIALE       = '/^[A-Za-z0-9_-]{8,64}$/';
+
+	private static function materiali_validi( $materiali ): array {
+		$validi = array();
+		foreach ( is_array( $materiali ) ? $materiali : array() as $m ) {
+			if ( is_array( $m ) && preg_match( self::ID_MATERIALE, (string) ( $m['id'] ?? '' ) )
+				&& in_array( $m['tipo'] ?? '', array( 'locandina', 'documento' ), true ) ) {
+				$validi[] = array(
+					'id'        => (string) $m['id'],
+					'tipo'      => (string) $m['tipo'],
+					'titolo'    => sanitize_text_field( (string) ( $m['titolo'] ?? '' ) ),
+					'nome_file' => sanitize_file_name( (string) ( $m['nome_file'] ?? '' ) ),
+					'dimensione' => (int) ( $m['dimensione'] ?? 0 ),
+				);
+			}
+		}
+		return $validi;
+	}
+
+	private static function cartella_materiali(): array {
+		$up = wp_upload_dir( null, false );
+		return array( trailingslashit( $up['basedir'] ) . 'gestione-associazione/eventi/',
+			trailingslashit( $up['baseurl'] ) . 'gestione-associazione/eventi/' );
+	}
+
+	private static function file_materiale( array $m ): string {
+		return self::cartella_materiali()[0] . $m['id'] . ( 'locandina' === $m['tipo'] ? '.jpg' : '.pdf' );
+	}
+
+	/** Indirizzo pubblico del file sul sito, '' se non è ancora stato copiato. */
+	public static function url_materiale( array $m ): string {
+		list( , $url ) = self::cartella_materiali();
+		return file_exists( self::file_materiale( $m ) ) ? $url . rawurlencode( $m['id'] ) . ( 'locandina' === $m['tipo'] ? '.jpg' : '.pdf' ) : '';
+	}
+
+	public static function locandina( array $e ): ?array {
+		foreach ( (array) ( $e['materiali'] ?? array() ) as $m ) {
+			if ( 'locandina' === $m['tipo'] && '' !== self::url_materiale( $m ) ) {
+				return $m;
+			}
+		}
+		return null;
+	}
+
+	/** Copia i file nuovi (pochi per giro) e toglie quelli non più pubblicati. */
+	private static function scarica_materiali( array $eventi ): void {
+		list( $dir ) = self::cartella_materiali();
+		wp_mkdir_p( $dir );
+		if ( ! file_exists( $dir . 'index.php' ) ) {
+			file_put_contents( $dir . 'index.php', "<?php // Silence is golden.\n" );
+		}
+		$usati = array();
+		$nuovi = 0;
+		foreach ( $eventi as $e ) {
+			foreach ( $e['materiali'] as $m ) {
+				$file                     = self::file_materiale( $m );
+				$usati[ basename( $file ) ] = true;
+				if ( file_exists( $file ) || $nuovi >= self::MATERIALI_PER_GIRO ) {
+					continue;
+				}
+				$nuovi++;
+				try {
+					$letto = GA_Connettore::leggi( '/eventi/materiali/' . rawurlencode( $m['id'] ) );
+				} catch ( GA_Errore_Connettore $err ) {
+					continue;  // tolto nel frattempo: al prossimo giro sparisce
+				}
+				$dati  = base64_decode( (string) ( $letto['dati'] ?? '' ), true );
+				$firma = 'locandina' === $m['tipo'] ? "\xFF\xD8" : '%PDF-';
+				if ( false !== $dati && str_starts_with( $dati, $firma ) ) {
+					file_put_contents( $file, $dati );
+				}
+			}
+		}
+		foreach ( array_merge( glob( $dir . '*.jpg' ) ?: array(), glob( $dir . '*.pdf' ) ?: array() ) as $file ) {
+			if ( empty( $usati[ basename( $file ) ] ) ) {
+				wp_delete_file( $file );
+			}
+		}
+	}
+
+	/** Locandina e documenti per la pagina dell'evento (`$con_locandina`: anche l'immagine). */
+	public static function html_materiali( array $e, bool $con_locandina = true ): string {
+		$h    = '';
+		$docs = '';
+		foreach ( (array) ( $e['materiali'] ?? array() ) as $m ) {
+			$url = self::url_materiale( $m );
+			if ( '' === $url ) {
+				continue;
+			}
+			if ( 'locandina' === $m['tipo'] ) {
+				if ( $con_locandina ) {
+					$h .= '<figure class="ga-locandina"><a href="' . esc_url( $url ) . '"><img src="' . esc_url( $url ) . '" alt="'
+						. esc_attr( $m['titolo'] ?: sprintf( __( 'Locandina: %s', 'gestione-associazione' ), wp_strip_all_tags( (string) ( $e['titolo'] ?? '' ) ) ) ) . '" loading="lazy"></a></figure>';
+				}
+				continue;
+			}
+			$docs .= '<li><a href="' . esc_url( $url ) . '" download="' . esc_attr( $m['nome_file'] ?: 'documento.pdf' ) . '">'
+				. esc_html( $m['titolo'] ?: ( $m['nome_file'] ?: __( 'Documento', 'gestione-associazione' ) ) ) . '</a> <span class="ga-nota">(PDF, '
+				. esc_html( size_format( $m['dimensione'] ) ) . ')</span></li>';
+		}
+		if ( '' !== $docs ) {
+			$h .= '<div class="ga-documenti"><strong>' . esc_html__( 'Programma e documenti', 'gestione-associazione' ) . '</strong><ul>' . $docs . '</ul></div>';
+		}
+		return $h;
+	}
+
+	/**
+	 * Locandina come immagine in evidenza dell'articolo o della pagina dell'evento (copiata nella
+	 * libreria dei media). Un'immagine scelta dal redattore non si tocca; la nostra segue la locandina.
+	 */
+	public static function immagine_in_evidenza( int $post_id, array $e ): void {
+		$attuale = (int) get_post_thumbnail_id( $post_id );
+		$nostra  = $attuale ? (string) get_post_meta( $attuale, '_ga_materiale', true ) : '';
+		if ( $attuale && '' === $nostra ) {
+			return;  // scelta dal redattore
+		}
+		$loc = self::locandina( $e );
+		if ( '' !== $nostra && null !== $loc && $nostra === $loc['id'] ) {
+			return;  // già quella giusta
+		}
+		if ( '' !== $nostra ) {
+			delete_post_thumbnail( $post_id );
+			wp_delete_attachment( $attuale, true );
+		}
+		if ( null === $loc ) {
+			return;
+		}
+		$bits = wp_upload_bits( 'locandina-' . $loc['id'] . '.jpg', null, (string) file_get_contents( self::file_materiale( $loc ) ) );
+		if ( ! empty( $bits['error'] ) ) {
+			return;
+		}
+		$att = wp_insert_attachment( array(
+			'post_mime_type' => 'image/jpeg',
+			'post_title'     => sprintf( __( 'Locandina: %s', 'gestione-associazione' ), wp_strip_all_tags( (string) $e['titolo'] ) ),
+			'post_status'    => 'inherit',
+		), $bits['file'], $post_id, true );
+		if ( is_wp_error( $att ) ) {
+			wp_delete_file( $bits['file'] );
+			return;
+		}
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		wp_update_attachment_metadata( $att, wp_generate_attachment_metadata( $att, $bits['file'] ) );
+		update_post_meta( $att, '_wp_attachment_image_alt', get_the_title( $att ) );
+		update_post_meta( $att, '_ga_materiale', $loc['id'] );
+		set_post_thumbnail( $post_id, $att );
+	}
+
+	/** True se l'immagine in evidenza del post è già la locandina (per non mostrarla due volte). */
+	public static function locandina_in_evidenza( int $post_id ): bool {
+		$t = (int) get_post_thumbnail_id( $post_id );
+		return $t && '' !== (string) get_post_meta( $t, '_ga_materiale', true );
 	}
 
 	// --- articoli degli eventi --------------------------------------------------------------
@@ -162,6 +323,9 @@ final class GA_Eventi {
 			} elseif ( isset( $registro[ $e['uuid'] ] ) ) {
 				continue;  // eliminato definitivamente dal redattore: non si ricrea
 			}
+			if ( null !== $articolo ) {
+				self::immagine_in_evidenza( $articolo->ID, $e );
+			}
 			if ( null === $articolo ) {
 				$id = wp_insert_post( array(
 					'post_type'    => 'post',
@@ -175,6 +339,7 @@ final class GA_Eventi {
 				), true );
 				if ( ! is_wp_error( $id ) ) {
 					$registro[ $e['uuid'] ] = (int) $id;
+					self::immagine_in_evidenza( (int) $id, $e );
 					$creati++;
 				}
 				continue;

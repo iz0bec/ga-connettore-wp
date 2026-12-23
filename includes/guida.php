@@ -129,6 +129,7 @@ final class GA_Guida {
 			. esc_html__( 'Articoli: ogni evento diventa un articolo del blog (in bozza, se scelto), da completare con testo e foto.', 'gestione-associazione' ) . '</li><li>'
 			. esc_html__( 'Nessuno: niente pagine automatiche; gli eventi si mostrano solo dove mettete [ga_eventi] o [ga_prossimi_eventi]. Adatto se il sito usa già un altro calendario.', 'gestione-associazione' ) . '</li></ul>';
 		$h .= self::p( __( 'Data, luogo, posti e adesioni restano sempre quelli del gestionale; testo e foto aggiunti sul sito non vengono toccati. Un evento annullato resta visibile con «ANNULLATO» e non viene mai cancellato.', 'gestione-associazione' ) );
+		$h .= self::p( __( 'Locandina e documenti: se nel gestionale l\'evento ha una locandina (immagine) o dei PDF (programma, brochure), il sito li copia e li mostra nella pagina dell\'evento, con i PDF da scaricare sotto «Programma e documenti». La locandina diventa anche l\'immagine in evidenza della pagina o dell\'articolo, a meno che non ne abbiate scelta un\'altra voi: quella non viene toccata. Se la locandina cambia o viene tolta nel gestionale, sul sito cambia o sparisce al successivo aggiornamento. Serve il gestionale dalla versione 1.21.', 'gestione-associazione' ) );
 
 		$h .= '<h2>' . esc_html__( 'Riservatezza', 'gestione-associazione' ) . '</h2>';
 		$h .= self::p( __( 'I moduli contatti e adesione chiedono di dichiarare di aver letto l\'informativa sulla privacy (casella obbligatoria, collegata alla pagina privacy di WordPress o all\'indirizzo scelto in Personalizza); la domanda di iscrizione chiede anche il consenso al trattamento. La casella si può nascondere in Personalizza se l\'informativa è già mostrata in altro modo.', 'gestione-associazione' ) );
@@ -151,7 +152,7 @@ final class GA_Guida {
 		$h .= '</dl>';
 
 		$h .= '<h2>' . esc_html__( 'Per chi sviluppa il tema', 'gestione-associazione' ) . '</h2>';
-		$h .= self::p( __( 'Classi CSS principali: .ga-modulo (tutti i moduli), .ga-contatti, .ga-domanda, .ga-adesione, .ga-intro, .ga-nota, .ga-avviso .ga-ok / .ga-errore, .ga-eventi, .ga-evento, .ga-annullato, .ga-organigramma, .ga-organo, .ga-ruolo, .ga-calendario, .ga-cal-elenco, .ga-scheda-evento.', 'gestione-associazione' ) );
+		$h .= self::p( __( 'Classi CSS principali: .ga-modulo (tutti i moduli), .ga-contatti, .ga-domanda, .ga-adesione, .ga-intro, .ga-nota, .ga-avviso .ga-ok / .ga-errore, .ga-eventi, .ga-evento, .ga-annullato, .ga-organigramma, .ga-organo, .ga-ruolo, .ga-calendario, .ga-cal-elenco, .ga-scheda-evento, .ga-locandina, .ga-documenti.', 'gestione-associazione' ) );
 		$h .= '<table class="widefat striped"><tbody>';
 		foreach ( array(
 			array( "add_filter( 'ga_html', fn( \$html, \$nome, \$attributi ) => \$html, 10, 3 );", __( 'HTML di ogni modulo (anche ga_html_contatti, ga_html_eventi, …): per avvolgerlo, cambiarlo o sostituirlo.', 'gestione-associazione' ) ),

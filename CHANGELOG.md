@@ -17,6 +17,17 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+### Aggiunto
+
+- **Locandina e documenti degli eventi** (con il gestionale 1.21): il sito copia in
+  `uploads/gestione-associazione/eventi/` la locandina (JPEG) e i PDF dell'evento (campo `materiali`,
+  file da `/eventi/materiali/{id}`, al massimo 20 nuovi per giro) e toglie quelli non più pubblicati.
+  La pagina dell'evento (calendario) e `[ga_eventi]` mostrano la locandina e l'elenco «Programma e
+  documenti»; la locandina diventa l'**immagine in evidenza** della pagina o dell'articolo (copiata nella
+  libreria dei media, segnata `_ga_materiale`) e segue i cambi del gestionale, ma un'immagine scelta dal
+  redattore non si tocca. Nella pagina non si ripete se il tema la mostra già in evidenza. Classi CSS
+  `.ga-locandina`, `.ga-documenti`. Con un gestionale più vecchio non cambia nulla.
+
 ## [1.1.3] - 2026-12-23
 
 ### Modificato

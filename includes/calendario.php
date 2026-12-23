@@ -130,6 +130,7 @@ final class GA_Calendario {
 				if ( 'trash' === $post->post_status ) {
 					continue;
 				}
+				GA_Eventi::immagine_in_evidenza( $post->ID, $e );
 			} elseif ( isset( $registro[ $e['uuid'] ] ) ) {
 				continue;  // eliminato dal redattore: non si ricrea
 			}
@@ -148,6 +149,7 @@ final class GA_Calendario {
 				}
 				$registro[ $e['uuid'] ] = (int) $id;
 				self::imposta_tipo( (int) $id, (string) ( $e['tipo'] ?? '' ) );
+				GA_Eventi::immagine_in_evidenza( (int) $id, $e );
 				$creati++;
 				do_action( 'ga_evento_sincronizzato', (int) $id, $e, 'creato' );
 				continue;
@@ -189,7 +191,7 @@ final class GA_Calendario {
 			'uuid' => $uuid, 'titolo' => get_the_title( $id ), 'inizio' => get_post_meta( $id, '_ga_inizio', true ),
 			'fine' => get_post_meta( $id, '_ga_fine', true ), 'luogo' => get_post_meta( $id, '_ga_luogo', true ),
 			'quota' => get_post_meta( $id, '_ga_quota', true ), 'annullato' => (bool) get_post_meta( $id, '_ga_annullato', true ),
-			'posti_liberi' => null, 'adesioni_aperte' => false, 'accompagnatori_max' => 0, 'descrizione' => '',
+			'posti_liberi' => null, 'adesioni_aperte' => false, 'accompagnatori_max' => 0, 'descrizione' => '', 'materiali' => array(),
 			'corrente' => false,
 		);
 	}
@@ -246,6 +248,8 @@ final class GA_Calendario {
 			$h .= '<dt>' . esc_html__( 'Posti', 'gestione-associazione' ) . '</dt><dd>' . esc_html( sprintf( _n( '%d disponibile', '%d disponibili', (int) $e['posti_liberi'], 'gestione-associazione' ), (int) $e['posti_liberi'] ) ) . '</dd>';
 		}
 		$h .= '</dl>';
+		// la locandina solo se il tema non la mostra già come immagine in evidenza
+		$h .= GA_Eventi::html_materiali( $e, ! ( GA_Eventi::locandina_in_evidenza( $id ) && current_theme_supports( 'post-thumbnails' ) ) );
 		if ( ! $e['annullato'] && $e['inizio'] ) {
 			$google = add_query_arg( array(
 				'action'   => 'TEMPLATE',
