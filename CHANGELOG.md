@@ -17,6 +17,8 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.3.0] - 2026-12-23
+
 ### Aggiunto
 
 - **Articolo di presentazione dell'evento** (modalità calendario): un articolo del blog che pubblicizza
