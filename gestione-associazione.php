@@ -3,7 +3,7 @@
  * Plugin Name:       Gestione Associazione
  * Plugin URI:        https://github.com/iz0bec/ga-connettore-wp
  * Description:       Collega il sito al gestionale Gestione Associazione (API v1, firmate e cifrate): domanda di iscrizione, modulo contatti, eventi con adesione e articoli, organigramma, verifica della tessera, catalogo dei cimeli. Nessun dato personale dei soci sul sito.
- * Version:           1.2.0
+ * Version:           1.2.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Bartolomeo Santoro aka IZ0BEC
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GA_VERSIONE', '1.2.0' );
+define( 'GA_VERSIONE', '1.2.1' );
 define( 'GA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GA_URL', plugin_dir_url( __FILE__ ) );
 
@@ -64,6 +64,7 @@ register_deactivation_hook( __FILE__, function () {
 GA_Moduli::avvia();
 GA_Calendario::avvia();
 GA_Cimeli::avvia();
+GA_Eventi::avvia_locandina();
 GA_Amministrazione::avvia();
 
 // HTML di ogni shortcode ga_* filtrabile dal tema o da un plugin (ga_html, ga_html_<nome>)

@@ -227,6 +227,22 @@ final class GA_Eventi {
 		set_post_thumbnail( $post_id, $att );
 	}
 
+	/** La locandina usata come immagine in evidenza prende la classe che ne limita la larghezza. */
+	public static function avvia_locandina(): void {
+		add_filter( 'wp_get_attachment_image_attributes', function ( $attr, $allegato ) {
+			if ( $allegato && '' !== (string) get_post_meta( $allegato->ID, '_ga_materiale', true ) ) {
+				$attr['class'] = trim( ( $attr['class'] ?? '' ) . ' ga-locandina-evidenza' );
+				wp_enqueue_style( 'gestione-associazione' );
+			}
+			return $attr;
+		}, 10, 2 );
+		add_action( 'wp_enqueue_scripts', function () {
+			if ( is_singular() && self::locandina_in_evidenza( (int) get_queried_object_id() ) ) {
+				wp_enqueue_style( 'gestione-associazione' );
+			}
+		}, 20 );
+	}
+
 	/** True se l'immagine in evidenza del post è già la locandina (per non mostrarla due volte). */
 	public static function locandina_in_evidenza( int $post_id ): bool {
 		$t = (int) get_post_thumbnail_id( $post_id );

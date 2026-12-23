@@ -17,6 +17,16 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.2.1] - 2026-12-23
+
+### Modificato
+
+- **Locandina mai troppo grande**: larghezza massima regolabile in *Personalizza → Aspetto*
+  (`aspetto.locandina`, 400 px di base, 150–1200; negli elenchi `[ga_eventi]` la metà; sui telefoni si
+  adatta allo schermo), applicata anche all'immagine in evidenza (classe `ga-locandina-evidenza` data
+  dal filtro `wp_get_attachment_image_attributes` alle sole locandine del gestionale). Cliccandola si
+  apre intera.
+
 ## [1.2.0] - 2026-12-23
 
 ### Aggiunto

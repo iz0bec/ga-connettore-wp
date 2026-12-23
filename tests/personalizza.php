@@ -97,6 +97,11 @@ controlla( 'informativa nascosta', GA_Personalizza::stato_campo( 'adesione', 'pr
 controlla( 'invii al giorno non inviati → 5', 5 === GA_Personalizza::invii_al_giorno() );
 GA_Personalizza::salva( array( 'invii_al_giorno' => '1' ) );
 controlla( 'un invio al giorno', 1 === GA_Personalizza::invii_al_giorno() );
+controlla( 'locandina: 400 px di base', 400 === GA_Personalizza::larghezza_locandina() && str_contains( GA_Personalizza::css(), 'min(100%,400px)' ) );
+GA_Personalizza::salva( array( 'locandina' => '5000' ) );
+controlla( 'locandina: al massimo 1200', 1200 === GA_Personalizza::larghezza_locandina() );
+GA_Personalizza::salva( array( 'locandina' => '300', 'invii_al_giorno' => '1' ) );
+controlla( 'locandina scelta, elenchi a metà', str_contains( GA_Personalizza::css(), 'min(100%,300px)' ) && str_contains( GA_Personalizza::css(), 'min(100%,150px)' ) );
 controlla( 'IP automatico: almeno 5', 5 === GA_Personalizza::invii_ip_al_giorno() );
 GA_Personalizza::salva( array( 'invii_al_giorno' => '3', 'invii_ip_al_giorno' => '2' ) );
 controlla( 'IP mai meno che per email', 3 === GA_Personalizza::invii_ip_al_giorno() );

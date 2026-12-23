@@ -128,7 +128,7 @@ final class GA_Personalizza {
 		return array(
 			'testi'        => is_array( $o['testi'] ?? null ) ? $o['testi'] : array(),
 			'campi'        => is_array( $o['campi'] ?? null ) ? $o['campi'] : array(),
-			'aspetto'      => wp_parse_args( is_array( $o['aspetto'] ?? null ) ? $o['aspetto'] : array(), array( 'colore' => '', 'larghezza' => 36, 'riquadro' => false ) ),
+			'aspetto'      => wp_parse_args( is_array( $o['aspetto'] ?? null ) ? $o['aspetto'] : array(), array( 'colore' => '', 'larghezza' => 36, 'riquadro' => false, 'locandina' => 400 ) ),
 			'avvisi'       => wp_parse_args( is_array( $o['avvisi'] ?? null ) ? $o['avvisi'] : array(), array( 'destinatari' => '', 'moduli' => array(), 'ricevuta' => false, 'testo_ricevuta' => '' ) ),
 			'organigramma' => wp_parse_args( is_array( $o['organigramma'] ?? null ) ? $o['organigramma'] : array(), array( 'nascosti' => array(), 'formato' => 'elenco' ) ),
 			'privacy'      => wp_parse_args( is_array( $o['privacy'] ?? null ) ? $o['privacy'] : array(), array( 'informativa' => '' ) ),
@@ -173,10 +173,21 @@ final class GA_Personalizza {
 				. '.ga-scheda-evento,.ga-avviso.ga-ok{border-color:' . $colore . '}'
 				. '.ga-cal-viste .ga-attiva{text-decoration-color:' . $colore . '}';
 		}
+		// locandina degli eventi: mai più larga di così, qualunque sia la dimensione dell'immagine;
+		// negli elenchi la metà
+		$loc     = self::larghezza_locandina();
+		$regole .= '.ga-locandina{text-align:center}.ga-locandina img{display:inline-block;max-width:min(100%,' . $loc . 'px);height:auto}'
+			. '.ga-eventi .ga-locandina img{max-width:min(100%,' . intdiv( $loc, 2 ) . 'px)}'
+			. 'img.ga-locandina-evidenza{display:block;max-width:min(100%,' . $loc . 'px);height:auto;margin-left:auto;margin-right:auto}';
 		if ( ! empty( $a['riquadro'] ) ) {
 			$regole .= '.ga-modulo:not(.ga-verifica){border:1px solid #ddd;border-radius:6px;padding:1em 1.5em;max-width:' . ( $largo + 4 ) . 'em}';
 		}
 		return $regole;
+	}
+
+	/** Larghezza massima della locandina in pixel (150–1200, 400 di base). */
+	public static function larghezza_locandina(): int {
+		return max( 150, min( 1200, (int) self::opzioni()['aspetto']['locandina'] ) );
 	}
 
 	// --- avvisi email ----------------------------------------------------------------------------
@@ -250,6 +261,7 @@ final class GA_Personalizza {
 				'colore'    => (string) sanitize_hex_color( wp_unslash( $post['colore'] ?? '' ) ),
 				'larghezza' => max( 20, min( 80, (int) ( $post['larghezza'] ?? 36 ) ) ),
 				'riquadro'  => ! empty( $post['riquadro'] ),
+				'locandina' => max( 150, min( 1200, (int) ( $post['locandina'] ?? 400 ) ) ),
 			),
 			'avvisi'       => array(
 				'destinatari'    => implode( ', ', self::indirizzi( (string) wp_unslash( $post['destinatari'] ?? '' ) ) ),
