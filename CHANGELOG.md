@@ -17,6 +17,19 @@ con il gestionale (cartella `integrazioni/wordpress`, versione del gestionale tr
 
 ## [Non rilasciato]
 
+## [1.2.2] - 2026-12-23
+
+### Corretto
+
+- La **locandina spariva** dalla pagina dell'evento con i temi che non mostrano l'immagine in evidenza
+  dei tipi personalizzati (es. Blocksy): ora la mostra sempre il plugin, limitata in larghezza, e
+  nella pagina dell'evento l'immagine in evidenza del tema si toglie (filtro `post_thumbnail_html`)
+  per non ripeterla; resta per gli elenchi del blog e le anteprime nei social.
+
+### Aggiunto
+
+- **Anteprima** della locandina nell'elenco del calendario (`/eventi/`, classe `.ga-cal-anteprima`).
+
 ## [1.2.1] - 2026-12-23
 
 ### Modificato

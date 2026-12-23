@@ -4,7 +4,7 @@ Tags: associazione, iscrizione, eventi, terzo settore, calendario
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: CC0-1.0
 License URI: https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -45,6 +45,9 @@ Codice sorgente: https://github.com/iz0bec/ga-connettore-wp (copia su https://my
 
 == Upgrade Notice ==
 
+= 1.2.2 =
+La locandina torna visibile con i temi che non mostrano l'immagine in evidenza; anteprima nell'elenco degli eventi.
+
 = 1.2.1 =
 La locandina degli eventi non supera mai la larghezza scelta (400 px di base).
 
@@ -67,6 +70,10 @@ Nuove schede Personalizza e Guida. Si aggiorna sopra senza rifare l'abbinamento;
 Stesso funzionamento della 0.3.0, ora con versioni proprie: si aggiorna sopra senza rifare l'abbinamento.
 
 == Changelog ==
+
+= 1.2.2 =
+* La locandina si vede sempre nella pagina dell'evento (con alcuni temi, es. Blocksy, spariva); l'immagine in evidenza del tema non la ripete.
+* Anteprima della locandina nell'elenco del calendario (/eventi/).
 
 = 1.2.1 =
 * Locandina degli eventi con larghezza massima regolabile in Personalizza → Aspetto (400 px di base, 150–1200; negli elenchi la metà), anche quando è l'immagine in evidenza: non è mai più grande, qualunque sia la dimensione dell'immagine.

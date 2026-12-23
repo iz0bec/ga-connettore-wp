@@ -160,7 +160,7 @@ final class GA_Eventi {
 		}
 	}
 
-	/** Locandina e documenti per la pagina dell'evento (`$con_locandina`: anche l'immagine). */
+	/** Locandina e documenti per la pagina dell'evento e per [ga_eventi]. */
 	public static function html_materiali( array $e, bool $con_locandina = true ): string {
 		$h    = '';
 		$docs = '';
@@ -241,6 +241,14 @@ final class GA_Eventi {
 				wp_enqueue_style( 'gestione-associazione' );
 			}
 		}, 20 );
+		// nella pagina dell'evento la locandina la mostra già il plugin (limitata in larghezza):
+		// l'immagine in evidenza del tema non la ripete; resta per elenchi, blog e condivisioni
+		add_filter( 'post_thumbnail_html', function ( $html, $post_id ) {
+			if ( is_singular() && (int) $post_id === (int) get_queried_object_id() && self::locandina_in_evidenza( (int) $post_id ) ) {
+				return '';
+			}
+			return $html;
+		}, 10, 2 );
 	}
 
 	/** True se l'immagine in evidenza del post è già la locandina (per non mostrarla due volte). */

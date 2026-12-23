@@ -75,3 +75,5 @@ table.ga-cal-mese td { height: 5.5em; font-size: .85em; }
 .ga-locandina img { max-width: 100%; height: auto; display: block; }
 .ga-documenti { margin: 1em 0; }
 .ga-documenti ul { margin: .3em 0 0 1.2em; }
+.ga-cal-anteprima { order: 3; margin-left: auto; flex: 0 0 auto; }
+.ga-cal-anteprima img { display: block; width: 72px; height: 96px; object-fit: cover; border-radius: 4px; }

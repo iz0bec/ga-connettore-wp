@@ -248,8 +248,9 @@ final class GA_Calendario {
 			$h .= '<dt>' . esc_html__( 'Posti', 'gestione-associazione' ) . '</dt><dd>' . esc_html( sprintf( _n( '%d disponibile', '%d disponibili', (int) $e['posti_liberi'], 'gestione-associazione' ), (int) $e['posti_liberi'] ) ) . '</dd>';
 		}
 		$h .= '</dl>';
-		// la locandina solo se il tema non la mostra già come immagine in evidenza
-		$h .= GA_Eventi::html_materiali( $e, ! ( GA_Eventi::locandina_in_evidenza( $id ) && current_theme_supports( 'post-thumbnails' ) ) );
+		// la locandina sempre nella pagina (molti temi non mostrano l'immagine in evidenza dei tipi
+		// personalizzati); quella del tema, se c'è, si toglie in GA_Eventi::avvia_locandina
+		$h .= GA_Eventi::html_materiali( $e );
 		if ( ! $e['annullato'] && $e['inizio'] ) {
 			$google = add_query_arg( array(
 				'action'   => 'TEMPLATE',
@@ -340,7 +341,9 @@ final class GA_Calendario {
 		$inizio    = (int) get_post_meta( $p->ID, '_ga_inizio_ts', true );
 		$annullato = (bool) get_post_meta( $p->ID, '_ga_annullato', true );
 		$luogo     = (string) get_post_meta( $p->ID, '_ga_luogo', true );
-		return '<li class="ga-cal-evento' . ( $annullato ? ' ga-annullato' : '' ) . '">'
+		$anteprima = has_post_thumbnail( $p ) ? '<a class="ga-cal-anteprima" href="' . esc_url( get_permalink( $p ) ) . '" tabindex="-1" aria-hidden="true">'
+			. get_the_post_thumbnail( $p, 'medium', array( 'alt' => '', 'loading' => 'lazy' ) ) . '</a>' : '';
+		return '<li class="ga-cal-evento' . ( $annullato ? ' ga-annullato' : '' ) . '">' . $anteprima
 			. '<span class="ga-cal-data"><span class="ga-cal-giorno">' . esc_html( wp_date( 'j', $inizio ) ) . '</span>'
 			. '<span class="ga-cal-mese">' . esc_html( wp_date( 'M Y', $inizio ) ) . '</span></span>'
 			. '<span class="ga-cal-testo"><a href="' . esc_url( get_permalink( $p ) ) . '">' . esc_html( get_the_title( $p ) ) . '</a>'

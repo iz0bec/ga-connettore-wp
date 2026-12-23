@@ -531,8 +531,7 @@ final class GA_Moduli {
 			if ( $e['quota'] ) {
 				$h .= '<p>' . esc_html__( 'Quota:', 'gestione-associazione' ) . ' ' . esc_html( $e['quota'] ) . '</p>';
 			}
-			// nell'articolo dell'evento la locandina è già l'immagine in evidenza
-			$h .= GA_Eventi::html_materiali( $e, '' === $a['uuid'] || ! GA_Eventi::locandina_in_evidenza( (int) get_the_ID() ) );
+			$h .= GA_Eventi::html_materiali( $e );
 			if ( null !== $e['posti_liberi'] ) {
 				$h .= '<p class="ga-posti">' . esc_html( sprintf( _n( '%d posto disponibile', '%d posti disponibili', (int) $e['posti_liberi'], 'gestione-associazione' ), (int) $e['posti_liberi'] ) ) . '</p>';
 			}
